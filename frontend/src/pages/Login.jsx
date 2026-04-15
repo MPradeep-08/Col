@@ -24,7 +24,12 @@ export default function Login() {
         password 
       });
       
-      const user = res.user; 
+      console.log('Login response:', res);
+      const user = res?.user || res;
+      
+      if (!user || !user.role) {
+        throw new Error('Invalid response from server');
+      } 
       
       const welcomeMap = {
         admin: "Welcome back, Admin. System systems are optimal.",
@@ -42,8 +47,12 @@ export default function Login() {
           candidate: '/candidate/dashboard',
           employee: '/employee/dashboard'
         };
-        navigate(redirectMap[user.role] || '/login');
-      }, 1500);
+        const redirectUrl = redirectMap[user.role] || '/login';
+        console.log('Redirecting to:', redirectUrl);
+        navigate(redirectUrl, { replace: true });
+        // Fallback: force redirect if navigate fails
+        window.location.href = redirectUrl;
+      }, 800);
 
     } catch (err) {
       let msg = typeof err === 'string' ? err : 'Login failed';

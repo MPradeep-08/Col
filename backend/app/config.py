@@ -17,6 +17,8 @@ class Settings(BaseSettings):
     REDIS_URL: str = "redis://localhost:6373"
     SECRET_KEY: str = "75e609e25a6b6a37a50e7c1765682668483ca88ea29ce03b46c97bea79e5eb95"
     
+    FRONTEND_URL: str = "http://localhost:5173"
+    
     # Feature Flags
     ENABLE_AI: bool = True
     ENABLE_REDIS: bool = False

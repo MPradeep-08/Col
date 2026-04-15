@@ -6,7 +6,7 @@ import {
   UserCircle, LogOut, MessageSquare, Calendar, ClipboardList,
   CreditCard, PlaneTakeoff, ShieldAlert, Search
 } from 'lucide-react'
-import Chatbot from './Chatbot'
+import Chatbot from './ChatbotWidget'
 import { Toaster } from 'react-hot-toast'
 
 const ROLE_LINKS = {

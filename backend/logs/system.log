@@ -431,3 +431,5 @@
 {"timestamp": "2026-03-27 12:30:19,581", "level": "INFO", "name": "hr_system", "message": "Groq client initialized successfully.", "request_id": "none"}
 {"timestamp": "2026-03-27 12:30:19,681", "level": "INFO", "name": "hr_system", "message": "System Starting | Version: 1.0.0-production | Env: development", "request_id": "none"}
 {"timestamp": "2026-03-27 12:30:19,869", "level": "INFO", "name": "hr_system", "message": "Redis disabled by flag.", "request_id": "none"}
+{"timestamp": "2026-04-16 00:59:52,923", "level": "INFO", "name": "hr_system", "message": "Starting AI Virtual HR System...", "request_id": "none"}
+{"timestamp": "2026-04-16 01:41:59,647", "level": "INFO", "name": "hr_system", "message": "Shutting down AI Virtual HR System...", "request_id": "none"}
