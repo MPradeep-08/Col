@@ -1,12 +1,16 @@
 import os
 import aiofiles
-from supabase import create_client, Client
+try:
+    from supabase import create_client, Client
+except (ImportError, Exception):
+    create_client = None
+    Client = "Client" # Dummy type string
 from app.config import settings
 from app.utils import logger
 
 # Initialize Supabase Client ONLY if configured
 supabase: Client = None
-if settings.SUPABASE_URL and settings.SUPABASE_KEY:
+if settings.SUPABASE_URL and settings.SUPABASE_KEY and create_client:
     try:
         supabase = create_client(settings.SUPABASE_URL, settings.SUPABASE_KEY)
         logger.info("Supabase client initialized.")

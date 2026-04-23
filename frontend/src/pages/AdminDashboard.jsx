@@ -4,7 +4,7 @@ import api from '../services/api'
 import Layout from '../components/Layout'
 import { 
   Users, Briefcase, ClipboardList, TrendingUp, 
-  ArrowUpRight, ArrowDownRight, Clock 
+  ArrowUpRight, ArrowDownRight, Clock, Mail, Brain, Database, AlertCircle, CheckCircle2
 } from 'lucide-react'
 import { 
   LineChart, Line, XAxis, YAxis, CartesianGrid, 
@@ -31,10 +31,38 @@ const StatCard = ({ title, value, icon, trend, trendValue }) => (
   </div>
 )
 
+const StatusItem = ({ icon, label, status, message, configured }) => (
+  <div className="flex items-start gap-3 py-3 border-b border-slate-800 last:border-0">
+    <div className={`p-2 rounded-lg shrink-0 ${
+      status === 'green' ? 'bg-emerald-500/20 text-emerald-400' :
+      status === 'amber' ? 'bg-amber-500/20 text-amber-400' :
+      'bg-red-500/20 text-red-400'
+    }`}>
+      {icon}
+    </div>
+    <div className="flex-1 min-w-0">
+      <div className="flex items-center gap-2">
+        <span className="text-slate-300 text-sm font-medium">{label}</span>
+        {status === 'green' ? (
+          <CheckCircle2 size={14} className="text-emerald-400" />
+        ) : (
+          <AlertCircle size={14} className={status === 'amber' ? 'text-amber-400' : 'text-red-400'} />
+        )}
+      </div>
+      <p className="text-slate-500 text-xs mt-1 leading-relaxed">{message}</p>
+    </div>
+  </div>
+)
+
 export default function AdminDashboard() {
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, error } = useQuery({
     queryKey: ['admin-analytics'],
     queryFn: async () => api.get('/admin/analytics')
+  })
+  
+  const { data: systemStatus, isLoading: statusLoading } = useQuery({
+    queryKey: ['admin-system-status'],
+    queryFn: async () => api.get('/admin/system-status')
   })
 
   if (isLoading) {
@@ -50,7 +78,30 @@ export default function AdminDashboard() {
     )
   }
 
-  const { stats, trends } = data || { stats: {}, trends: [] }
+  if (error) {
+    return (
+      <Layout>
+        <div className="flex flex-col items-center justify-center h-96 space-y-4">
+          <div className="w-16 h-16 bg-red-100 text-red-600 rounded-2xl flex items-center justify-center">
+            <TrendingUp size={32} />
+          </div>
+          <h2 className="text-xl font-bold text-slate-900">Unable to load dashboard</h2>
+          <p className="text-slate-500">We could not retrieve your system analytics. Please refresh the page or try again in a moment.</p>
+          <button 
+            onClick={() => window.location.reload()}
+            className="px-6 py-2 bg-blue-600 text-white rounded-xl font-bold hover:bg-blue-500 transition-all"
+          >
+            Try Again
+          </button>
+        </div>
+      </Layout>
+    )
+  }
+
+  const { stats, trends } = data || { 
+    stats: { users: 0, jobs: 0, applications: 0, hired: 0 }, 
+    trends: []
+  }
 
   return (
     <Layout>
@@ -142,28 +193,58 @@ export default function AdminDashboard() {
             </div>
           </div>
 
-          <div className="bg-slate-900 rounded-2xl p-8 text-white relative overflow-hidden flex flex-col justify-between">
-            <div className="relative z-10">
-              <h2 className="text-xl font-bold mb-2">AI Insights</h2>
-              <p className="text-slate-400 text-sm mb-8 leading-relaxed">
-                Candidate matching efficiency is up by 24% this month thanks to the improved llama-3.3 engine.
+          {/* System Configuration Status */}
+          <div className="bg-slate-900 rounded-2xl p-8 text-white relative overflow-hidden flex flex-col">
+            <div className="relative z-10 flex-1">
+              <h2 className="text-xl font-bold mb-1">System Configuration</h2>
+              <p className="text-slate-400 text-sm mb-6">
+                Real-time status of integrated services and features.
               </p>
-              <div className="space-y-4">
-                {[
-                  { label: 'Resume Parser Accuracy', value: '98.5%' },
-                  { label: 'Evaluation Confidence', value: 'High' },
-                  { label: 'System Health', value: 'Optimal' }
-                ].map(item => (
-                  <div key={item.label} className="flex justify-between items-center py-3 border-b border-slate-800">
-                    <span className="text-slate-400 text-sm">{item.label}</span>
-                    <span className="text-blue-400 font-bold">{item.value}</span>
-                  </div>
-                ))}
-              </div>
+              
+              {statusLoading ? (
+                <div className="space-y-4">
+                  {[1, 2, 3].map(i => (
+                    <div key={i} className="h-16 bg-slate-800/50 rounded-xl animate-pulse" />
+                  ))}
+                </div>
+              ) : systemStatus ? (
+                <div className="space-y-1">
+                  <StatusItem
+                    icon={<Mail size={18} />}
+                    label="Email Notifications"
+                    status={systemStatus.email_notifications?.status}
+                    message={systemStatus.email_notifications?.message}
+                    configured={systemStatus.email_notifications?.configured}
+                  />
+                  <StatusItem
+                    icon={<Brain size={18} />}
+                    label="AI Features"
+                    status={systemStatus.ai_features?.status}
+                    message={systemStatus.ai_features?.message}
+                    configured={systemStatus.ai_features?.configured}
+                  />
+                  <StatusItem
+                    icon={<Database size={18} />}
+                    label="Database"
+                    status={systemStatus.database?.status}
+                    message={systemStatus.database?.message}
+                    configured={systemStatus.database?.connected}
+                  />
+                </div>
+              ) : (
+                <div className="text-center py-8">
+                  <AlertCircle size={32} className="text-slate-600 mx-auto mb-3" />
+                  <p className="text-slate-500 text-sm">Unable to load system status</p>
+                </div>
+              )}
             </div>
-            <button className="relative z-10 mt-8 w-full py-4 bg-blue-600 hover:bg-blue-500 rounded-xl font-bold transition-all shadow-lg shadow-blue-600/20">
-              View Detailed Analytics
-            </button>
+            
+            <div className="relative z-10 mt-6 pt-6 border-t border-slate-800">
+              <p className="text-slate-500 text-xs">
+                Last checked: {systemStatus?.timestamp ? new Date(systemStatus.timestamp).toLocaleString() : 'Just now'}
+              </p>
+            </div>
+            
             <div className="absolute top-0 right-0 w-32 h-32 bg-blue-600/10 rounded-full -mr-16 -mt-16 blur-3xl"></div>
           </div>
         </div>

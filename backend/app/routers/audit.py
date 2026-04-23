@@ -8,12 +8,22 @@ from typing import List
 
 router = APIRouter(tags=["audit"])
 
+@router.get("/logs", dependencies=[Depends(require_role(["admin"]))])
+async def get_audit_logs_alt(limit: int = 100, db: AsyncSession = Depends(get_db)):
+    """Returns recent audit logs at /logs path (admin only)."""
+    result = await db.execute(
+        select(AuditLog)
+        .order_by(AuditLog.created_at.desc())
+        .limit(limit)
+    )
+    return result.scalars().all()
+
 @router.get("/", dependencies=[Depends(require_role(["admin"]))])
 async def get_audit_logs(limit: int = 100, db: AsyncSession = Depends(get_db)):
     """Returns recent audit logs (admin only)."""
     result = await db.execute(
         select(AuditLog)
-        .order_by(AuditLog.timestamp.desc())
+        .order_by(AuditLog.created_at.desc())
         .limit(limit)
     )
     return result.scalars().all()

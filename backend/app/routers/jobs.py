@@ -7,6 +7,7 @@ from app.dependencies import require_role, get_current_user
 from app.schemas import JobCreate, JobResponse
 from app.core.responses import success_response, error_response
 from typing import List
+from html import escape
 import re
 
 router = APIRouter(tags=["jobs"])
@@ -52,12 +53,12 @@ async def create_job(
         raise HTTPException(status_code=400, detail="Maximum open job limit reached. Please close some positions first.")
 
     job = Job(
-        title=payload.title,
-        description=payload.description,
-        requirements=payload.requirements,
-        department=payload.department,
-        location=payload.location,
-        salary_range=payload.salary_range,
+        title=escape(payload.title),
+        description=escape(payload.description),
+        requirements=escape(payload.requirements),
+        department=escape(payload.department),
+        location=escape(payload.location),
+        salary_range=escape(payload.salary_range),
         created_by=current_user.id
     )
     db.add(job)
@@ -82,12 +83,12 @@ async def update_job(
     if not any(char.isdigit() for char in payload.salary_range):
         raise HTTPException(status_code=400, detail="Please provide a valid salary range containing numbers")
 
-    job.title = payload.title
-    job.description = payload.description
-    job.requirements = payload.requirements
-    job.department = payload.department
-    job.location = payload.location
-    job.salary_range = payload.salary_range
+    job.title = escape(payload.title)
+    job.description = escape(payload.description)
+    job.requirements = escape(payload.requirements)
+    job.department = escape(payload.department)
+    job.location = escape(payload.location)
+    job.salary_range = escape(payload.salary_range)
     
     await db.commit()
     await db.refresh(job)

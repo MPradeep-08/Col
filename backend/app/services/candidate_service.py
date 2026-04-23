@@ -8,6 +8,7 @@ from app.services.ai_service import ai_detect_domain_and_skills
 from app.supabase_client import upload_file_to_supabase
 from app.utils import logger
 from app.exceptions import ResourceNotFoundError, ValidationError
+from app.config import settings
 
 # FIX 5: Platform-safe python-magic import (Windows vs Linux)
 try:

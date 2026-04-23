@@ -1,10 +1,13 @@
+import React, { useState } from 'react'
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { Link } from 'react-router-dom'
 import api from '../services/api'
 import Layout from '../components/Layout'
 import { 
   Briefcase, Search, Filter, 
   MapPin, DollarSign, BrainCircuit,
   ArrowRight, ShieldCheck, Zap, Info,
-  ChevronDown, ChevronUp, Clock
+  ChevronDown, ChevronUp, Clock, FileText
 } from 'lucide-react'
 import toast from 'react-hot-toast'
 
@@ -34,13 +37,25 @@ export default function JobListings() {
   })
 
   const applyMutation = useMutation({
-    mutationFn: async (jobId) => api.post(`/candidate/apply/${jobId}`),
+    mutationFn: async (jobId) => api.post(`/candidate/jobs/${jobId}/apply`),
     onSuccess: () => {
       queryClient.invalidateQueries(['browse-jobs'])
-      toast.success('Application submitted!')
+      queryClient.invalidateQueries(['candidate-applications'])
+      toast.success('Application submitted! Tracking details are now available in My Applications.')
     },
     onError: (err) => {
-       toast.error(err.response?.data?.detail || 'Application failed')
+       const detail = err.response?.data?.detail
+       if (detail === "Please upload your resume first") {
+         toast.error(
+           <div className="flex flex-col gap-2">
+             <span>Please upload your resume first.</span>
+             <Link to="/candidate/resume" className="text-blue-600 underline font-bold">Go to Resume Upload</Link>
+           </div>,
+           { duration: 5000 }
+         )
+       } else {
+         toast.error(detail || 'Application failed. Please ensure your profile is complete.')
+       }
     }
   })
 

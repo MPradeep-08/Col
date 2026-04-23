@@ -1,3 +1,5 @@
+import { Link, useNavigate } from 'react-router-dom'
+import { useQuery } from '@tanstack/react-query'
 import api from '../services/api'
 import Layout from '../components/Layout'
 import { 
@@ -23,6 +25,7 @@ const StatusBadge = ({ status }) => {
 }
 
 export default function CandidateDashboard() {
+  const navigate = useNavigate()
   const { data: profile, isLoading: profileLoading } = useQuery({
     queryKey: ['candidate-profile'],
     queryFn: async () => api.get('/candidate/profile')
@@ -35,10 +38,7 @@ export default function CandidateDashboard() {
 
   const { data: interviews, isLoading: interLoading } = useQuery({
     queryKey: ['my-interviews'],
-    queryFn: async () => {
-      const res = await axios.get('/api/candidate/my-interviews')
-      return res.data
-    }
+    queryFn: async () => api.get('/candidate/my-interviews')
   })
 
   return (
@@ -52,12 +52,18 @@ export default function CandidateDashboard() {
               Your profile is <span className="text-blue-400 font-bold">85% complete</span>. Candidates with complete profiles are 3x more likely to be interviewed.
             </p>
             <div className="flex flex-wrap gap-4">
-              <button className="px-6 py-3 bg-blue-600 hover:bg-blue-500 rounded-xl font-bold transition-all flex items-center gap-2 shadow-lg shadow-blue-600/20">
+              <Link 
+                to="/candidate/profile"
+                className="px-6 py-3 bg-blue-600 hover:bg-blue-500 text-white rounded-xl font-bold transition-all flex items-center gap-2 shadow-lg shadow-blue-600/20"
+              >
                 Complete Profile <ArrowRight size={18} />
-              </button>
-              <button className="px-6 py-3 bg-white/10 hover:bg-white/20 rounded-xl font-bold transition-all border border-white/10">
+              </Link>
+              <Link 
+                to="/candidate/jobs"
+                className="px-6 py-3 bg-white/10 hover:bg-white/20 text-white rounded-xl font-bold transition-all border border-white/10"
+              >
                 Browse Jobs
-              </button>
+              </Link>
             </div>
           </div>
           <div className="absolute top-0 right-0 w-96 h-96 bg-blue-600/20 rounded-full -mr-48 -mt-48 blur-3xl"></div>
@@ -101,7 +107,7 @@ export default function CandidateDashboard() {
                         <StatusBadge status={app.status} />
                       </td>
                       <td className="px-6 py-4 text-sm text-slate-500 font-medium italic">
-                        {format(new Date(app.created_at), 'MMM dd, yyyy')}
+                        {app.applied_at ? format(new Date(app.applied_at), 'MMM dd, yyyy') : '—'}
                       </td>
                     </tr>
                   ))}

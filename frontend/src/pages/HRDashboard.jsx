@@ -1,4 +1,7 @@
+import { useQuery } from '@tanstack/react-query'
+import { Link } from 'react-router-dom'
 import api from '../services/api'
+
 import Layout from '../components/Layout'
 import { 
   Users, Briefcase, Calendar, CheckCircle, 
@@ -18,17 +21,18 @@ const FunnelStep = ({ label, count, icon, color }) => (
 )
 
 export default function HRDashboard() {
-  const { data: report, isLoading: reportLoading } = useQuery({
+  const { data: report, isLoading: reportLoading, error: reportError } = useQuery({
     queryKey: ['hr-report'],
     queryFn: async () => api.get('/hr/reports/hiring')
   })
 
-  const { data: pendingCandidates, isLoading: candidatesLoading } = useQuery({
+  const { data: pendingCandidates, isLoading: candidatesLoading, error: candidatesError } = useQuery({
     queryKey: ['hr-pending-candidates'],
     queryFn: async () => api.get('/hr/candidates?status_filter=pending')
   })
 
   const funnel = report?.funnel || {}
+  const hiringCount = report?.hired_last_30_days || report?.hired_count || 0
 
   return (
     <Layout>
@@ -68,7 +72,7 @@ export default function HRDashboard() {
           />
           <FunnelStep 
             label="Hired" 
-            count={report?.hired_last_30_days || 0} 
+            count={hiringCount} 
             icon={<CheckCircle size={20} />} 
             color="bg-emerald-50 text-emerald-600" 
           />
@@ -79,7 +83,7 @@ export default function HRDashboard() {
           <div className="lg:col-span-2 space-y-6">
             <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
               <div className="p-6 border-b border-slate-100 flex items-center justify-between">
-                <h3 className="text-lg font-bold text-slate-900">Pending Review</h3>
+                <h2 className="text-lg font-bold text-slate-900">Pending Review</h2>
                 <span className="bg-blue-50 text-blue-600 text-xs font-bold px-3 py-1 rounded-full">{pendingCandidates?.length || 0} New</span>
               </div>
               <div className="overflow-x-auto">
@@ -87,6 +91,20 @@ export default function HRDashboard() {
                   <tbody className="divide-y divide-slate-50">
                     {candidatesLoading ? (
                       [1, 2, 3].map(i => <tr key={i} className="animate-pulse h-16 bg-slate-50"></tr>)
+                    ) : candidatesError ? (
+                      <tr>
+                        <td colSpan="4" className="px-6 py-8 text-center">
+                          <div className="text-red-500 font-medium">We could not load the candidate list. Please check your connection and try again.</div>
+                        </td>
+                      </tr>
+                    ) : pendingCandidates?.length === 0 ? (
+                      <tr>
+                        <td colSpan="4" className="px-6 py-12 text-center">
+                          <Users size={48} className="mx-auto text-slate-200 mb-4" />
+                          <p className="text-slate-500 font-medium mb-2">No candidates awaiting review</p>
+                          <p className="text-slate-400 text-sm">You are all caught up. New applications will appear here when candidates apply.</p>
+                        </td>
+                      </tr>
                     ) : pendingCandidates?.map((candidate) => (
                       <tr key={candidate.id} className="hover:bg-slate-50/50 transition-colors">
                         <td className="px-6 py-4 text-sm font-semibold text-slate-700">{candidate.full_name}</td>
@@ -100,9 +118,12 @@ export default function HRDashboard() {
                           </div>
                         </td>
                         <td className="px-6 py-4 text-right">
-                          <button className="text-blue-600 hover:text-blue-700 font-bold text-sm bg-blue-50 px-4 py-1.5 rounded-lg transition-all">
-                            Review
-                          </button>
+                          <Link 
+                            to="/hr/candidates" 
+                            className="text-blue-600 hover:text-blue-700 font-bold text-sm bg-blue-50 px-4 py-1.5 rounded-lg transition-all inline-block"
+                          >
+                            Review Candidate
+                          </Link>
                         </td>
                       </tr>
                     ))}
@@ -117,7 +138,7 @@ export default function HRDashboard() {
             <div className="bg-slate-900 rounded-3xl p-8 text-white">
               <div className="flex items-center gap-3 mb-6">
                 <Zap className="text-blue-400" size={24} />
-                <h3 className="text-xl font-bold">AI Recruiter Assistant</h3>
+                <h2 className="text-xl font-bold">AI Recruiter Assistant</h2>
               </div>
               <p className="text-slate-400 text-sm leading-relaxed mb-6">
                 I've analyzed all 12 recent resumes. Sarah Jenkins and Michael Wu are high-probability matches for the Senior Frontend Engineer role.
@@ -128,7 +149,7 @@ export default function HRDashboard() {
             </div>
             
             <div className="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm">
-              <h3 className="text-lg font-bold text-slate-900 mb-4">Today's Schedule</h3>
+              <h2 className="text-lg font-bold text-slate-900 mb-4">Today's Schedule</h2>
               <div className="space-y-4">
                 {[
                   { time: '10:00 AM', name: 'Alice Smith', dev: 'Python Dev' },

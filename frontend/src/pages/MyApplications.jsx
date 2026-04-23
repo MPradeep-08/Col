@@ -1,3 +1,6 @@
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import { useQuery } from '@tanstack/react-query'
 import api from '../services/api'
 import Layout from '../components/Layout'
 import { 
@@ -120,8 +123,9 @@ export default function MyApplications() {
           {!isLoading && filteredApps?.length === 0 && (
              <div className="p-12 text-center text-slate-400">
                 <ClipboardList size={48} className="mx-auto mb-4 opacity-10" />
-                <p className="font-medium">No applications matching your search.</p>
-                <button className="mt-4 text-sm font-bold text-blue-600 hover:underline">Browse all open roles</button>
+                <p className="font-medium">No applications match your search.</p>
+                <p className="text-slate-400 text-sm mt-1">Try adjusting your search terms, or browse available positions to apply.</p>
+                <Link to="/candidate/jobs" className="mt-4 text-sm font-bold text-blue-600 hover:underline inline-block">Browse open positions</Link>
              </div>
           )}
         </div>
@@ -135,12 +139,12 @@ export default function MyApplications() {
                  </div>
                  <div>
                     <h3 className="text-xl font-bold font-outfit">Interview Readiness</h3>
-                    <p className="text-slate-400 text-sm italic">You have 2 applications in the 'Interviewed' stage. Check your preparation guides.</p>
+                    <p className="text-slate-400 text-sm italic">Prepare for your upcoming sessions with our AI-driven preparation tools.</p>
                  </div>
               </div>
-              <button className="px-6 py-3 bg-white text-slate-900 rounded-xl font-bold hover:bg-slate-100 transition-all text-sm">
+              <Link to="/candidate/interviews" className="px-6 py-3 bg-white text-slate-900 rounded-xl font-bold hover:bg-slate-100 transition-all text-sm">
                  Open Prep Center
-              </button>
+              </Link>
            </div>
            <div className="absolute top-0 right-0 w-64 h-64 bg-blue-600/10 rounded-full -mr-32 -mt-32 blur-3xl"></div>
         </div>

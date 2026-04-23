@@ -13,6 +13,7 @@ from typing import List
 router = APIRouter(tags=["chatbot"])
 
 @router.post("/message")
+@router.post("/chat")
 async def chat_message(
     payload: ChatbotRequest, 
     db: AsyncSession = Depends(get_db),
@@ -32,20 +33,33 @@ async def chat_message(
         context.append({"role": "user", "content": h.message})
         context.append({"role": "assistant", "content": h.response})
 
-    response = await chatbot_response(payload.message, context=context)
+    ai_res = await chatbot_response(payload.message, context=context)
+    
+    # Handle unavailability
+    if not ai_res.get("available", True):
+         return success_response(
+            data={
+                "response": ai_res.get("message", "AI is currently unavailable."),
+                "available": False,
+                "timestamp": datetime.utcnow()
+            }
+        )
+
+    text_response = ai_res.get("response")
     
     # Save to history
     chat_entry = ChatHistory(
         user_id=current_user.id,
         message=payload.message,
-        response=response
+        response=text_response
     )
     db.add(chat_entry)
     await db.commit()
     
     return success_response(
         data={
-            "response": response,
+            "response": text_response,
+            "available": True,
             "timestamp": datetime.utcnow()
         }
     )

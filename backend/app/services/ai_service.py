@@ -6,6 +6,11 @@ from typing import Optional, List, Dict, Any
 from app.config import settings
 from app.utils import logger
 
+# AI Configuration Check
+def is_ai_configured():
+    """Check if AI is properly configured with API keys."""
+    return bool(settings.GROQ_API_KEY)
+
 # Try to import clients
 try:
     from groq import Groq
@@ -61,9 +66,10 @@ def get_groq_client():
     return _clients["groq"]
 
 def get_openai_client():
-    if not _clients["openai"] and OpenAI and settings.OPENAI_API_KEY:
+    openai_key = getattr(settings, 'OPENAI_API_KEY', '') or settings.AI_API_KEY
+    if not _clients["openai"] and OpenAI and openai_key:
         try:
-            _clients["openai"] = OpenAI(api_key=settings.OPENAI_API_KEY)
+            _clients["openai"] = OpenAI(api_key=openai_key)
         except Exception:
             pass
     return _clients["openai"]
@@ -145,9 +151,9 @@ def _mock_fallback_response(messages: list, response_format: dict) -> str:
     if "question" in last_msg:
         data = {
             "questions": [
-                {"question_text": "How do you handle technical debt?", "difficulty": "Medium", "hint": "Think about trade-offs."},
-                {"question_text": "Describe a time you solved a complex problem.", "difficulty": "Hard", "hint": "Use the STAR method."},
-                {"question_text": "What is your preferred development environment?", "difficulty": "Easy", "hint": "Talk about tools."}
+                {"question": "How do you handle technical debt?", "difficulty": "Medium", "hint": "Think about trade-offs."},
+                {"question": "Describe a time you solved a complex problem.", "difficulty": "Hard", "hint": "Use the STAR method."},
+                {"question": "What is your preferred development environment?", "difficulty": "Easy", "hint": "Talk about tools."}
             ]
         }
         return json.dumps(data) if is_json else "Interview questions generated."
@@ -165,15 +171,37 @@ def _mock_fallback_response(messages: list, response_format: dict) -> str:
 # --- Exported Functions ---
 
 async def ai_parse_resume(text: str) -> dict:
+    # Check if AI is configured
+    if not is_ai_configured():
+        return {
+            "ai_available": False,
+            "skills": [],
+            "domain": None,
+            "experience_years": None,
+            "education": None,
+            "summary": None,
+            "message": "AI parsing not available. Your resume has been uploaded and HR will review it manually."
+        }
+    
     messages = [
         {"role": "system", "content": "Return JSON: {skills:[], domain:'', experience_years:int, education:'', summary:''}"},
         {"role": "user", "content": f"Parse this resume: {text[:4000]}"}
     ]
     res_str = await call_ai(messages, response_format={"type": "json_object"})
     try:
-        return json.loads(res_str)
+        result = json.loads(res_str)
+        result["ai_available"] = True
+        return result
     except Exception:
-        return json.loads(_mock_fallback_response(messages, {"type": "json_object"}))
+        return {
+            "ai_available": False,
+            "skills": [],
+            "domain": None,
+            "experience_years": None,
+            "education": None,
+            "summary": None,
+            "message": "AI parsing not available. Your resume has been uploaded and HR will review it manually."
+        }
 
 async def ai_detect_domain_and_skills(text: str) -> dict:
     data = await ai_parse_resume(text)
@@ -190,18 +218,29 @@ async def ai_score_resume(resume_text: str, job_requirements: str) -> dict:
     except Exception:
         return json.loads(_mock_fallback_response(messages, {"type": "json_object"}))
 
-async def ai_generate_questions(resume_data: Any, job_data: Any) -> list:
+async def ai_generate_interview(resume_data: Any, job_data: Any, difficulty: str = "Medium") -> List[Dict]:
+    """Generates a list of interview questions based on candidate data and job info."""
+    # Check if AI is configured
+    if not is_ai_configured():
+        return [
+            {"question": "Describe your experience with Python and FastAPI in production.", "difficulty": "Medium", "hint": "Focus on async features and dependency injection."},
+            {"question": "How do you handle database migrations and schema updates in a team environment?", "difficulty": "Hard", "hint": "Talk about tools like Alembic and CI/CD integration."},
+            {"question": "What is your approach to unit testing and ensuring code quality?", "difficulty": "Medium", "hint": "Mention pytest, code coverage, and linting tools."},
+            {"question": "How would you optimize a slow database query in a PostgreSQL environment?", "difficulty": "Hard", "hint": "Explain EXPLAIN ANALYZE, indexing, and query restructuring."},
+            {"question": "Tell us about a time you had to troubleshoot a complex production issue.", "difficulty": "Medium", "hint": "Use the STAR method: Situation, Task, Action, Result."}
+        ]
+    
     messages = [
-        {"role": "system", "content": "Return JSON: {questions:[{question_text:'', difficulty:'', hint:''}]}. Generate 10 questions."},
-        {"role": "user", "content": f"Resume: {str(resume_data)}\nJob: {str(job_data)}"}
+        {"role": "system", "content": "Return JSON: {questions:[{question:'', difficulty:'', hint:''}]}. Generate 10 questions."},
+        {"role": "user", "content": f"Please generate interview questions for this candidate.\nResume: {str(resume_data)}\nJob: {str(job_data)}"}
     ]
     res_str = await call_ai(messages, response_format={"type": "json_object"})
     try:
         data = json.loads(res_str)
+        # Ensure it returns a list directly for simplicity
         return data.get("questions", [])[:10]
     except Exception:
-        data = json.loads(_mock_fallback_response(messages, {"type": "json_object"}))
-        return data.get("questions", [])
+        return []
 
 async def ai_evaluate_interview(questions: list, answers: list) -> dict:
     messages = [
@@ -214,9 +253,28 @@ async def ai_evaluate_interview(questions: list, answers: list) -> dict:
     except Exception:
         return json.loads(_mock_fallback_response(messages, {"type": "json_object"}))
 
-async def ai_chat_response(message: str, context: list = None) -> str:
+async def ai_chat_response(message: str, context: list = None) -> dict:
+    # Check if AI is configured
+    if not is_ai_configured():
+        return {
+            "response": None,
+            "available": False,
+            "message": "The AI assistant is not available right now. Please contact HR directly for help."
+        }
+    
     msgs = [{"role": "system", "content": "You are a helpful HR assistant."}]
     if context:
         msgs.extend(context)
     msgs.append({"role": "user", "content": message})
-    return await call_ai(msgs)
+    
+    response_text = await call_ai(msgs)
+    return {
+        "response": response_text,
+        "available": True
+    }
+
+# Alias used by chatbot router
+chatbot_response = ai_chat_response
+
+# Alias: interview.py imports this name
+ai_generate_questions = ai_generate_interview

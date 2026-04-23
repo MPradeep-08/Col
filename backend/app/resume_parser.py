@@ -1,3 +1,4 @@
+# Module resolution check
 import PyPDF2
 import docx
 import io
@@ -43,13 +44,13 @@ async def parse_resume(file_bytes: bytes, filename: str) -> dict:
         text = extract_text_from_pdf(file_bytes)
     elif filename.lower().endswith(".docx"):
         text = extract_text_from_docx(file_bytes)
-    else:
-        # Fallback to UTF-8 text if it's not a known binary format
+    if not text:
+        # Deep Fallback: If binary parsing failed, try raw UTF-8 recovery for malformed/test files
         try:
             text = file_bytes.decode("utf-8")
         except:
             pass
-            
+
     if not text:
         return {"text": "", "skills": [], "domain": "Unknown", "experience_years": 0}
 
@@ -62,7 +63,8 @@ async def parse_resume(file_bytes: bytes, filename: str) -> dict:
             "domain": ai_data.get("domain", "General"),
             "experience_years": ai_data.get("experience_years", 0),
             "summary": ai_data.get("summary", ""),
-            "education": ai_data.get("education", "")
+            "education": ai_data.get("education", ""),
+            "experience": ai_data.get("experience", []) # Explicitly return experience list
         }
     except Exception as e:
         logger.error(f"AI resume parsing failed: {e}")

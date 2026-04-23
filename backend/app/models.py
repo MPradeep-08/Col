@@ -16,11 +16,11 @@ class User(Base):
     mfa_secret = Column(String, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
 
-    # Relationships
-    candidate_profile = relationship("Candidate", back_populates="user", uselist=False)
-    employee_profile = relationship("Employee", back_populates="user", uselist=False, foreign_keys="Employee.user_id")
-    audit_logs = relationship("AuditLog", back_populates="user")
-    chatbot_history = relationship("ChatHistory", back_populates="user")
+    # Relationships with cascade delete for data integrity
+    candidate_profile = relationship("Candidate", back_populates="user", uselist=False, cascade="all, delete-orphan")
+    employee_profile = relationship("Employee", back_populates="user", uselist=False, foreign_keys="Employee.user_id", cascade="all, delete-orphan")
+    audit_logs = relationship("AuditLog", back_populates="user", cascade="all, delete-orphan")
+    chatbot_history = relationship("ChatHistory", back_populates="user", cascade="all, delete-orphan")
 
 class Candidate(Base):
     __tablename__ = "candidates"
@@ -51,6 +51,7 @@ class Job(Base):
     department = Column(String)
     location = Column(String)
     salary_range = Column(String)
+    status = Column(String, default="open")  # open, closed, draft
     is_active = Column(Boolean, default=True)
     created_by = Column(Integer, ForeignKey("users.id"))
     created_at = Column(DateTime, default=datetime.utcnow)
@@ -61,22 +62,22 @@ class Job(Base):
 class Application(Base):
     __tablename__ = "applications"
     id = Column(Integer, primary_key=True, index=True)
-    candidate_id = Column(Integer, ForeignKey("candidates.id"))
-    job_id = Column(Integer, ForeignKey("jobs.id"))
+    candidate_id = Column(Integer, ForeignKey("candidates.id", ondelete="CASCADE"))
+    job_id = Column(Integer, ForeignKey("jobs.id", ondelete="CASCADE"))
     status = Column(String, default="applied") # applied, reviewing, accepted, rejected
     applied_at = Column(DateTime, default=datetime.utcnow)
     score = Column(Float, default=0.0) # Match score for this specific job
 
     candidate = relationship("Candidate", back_populates="applications")
     job = relationship("Job", back_populates="applications")
-    interview = relationship("Interview", back_populates="application", uselist=False)
+    interview = relationship("Interview", back_populates="application", uselist=False, cascade="all, delete-orphan")
 
 class Interview(Base):
     __tablename__ = "interviews"
     id = Column(Integer, primary_key=True, index=True)
-    application_id = Column(Integer, ForeignKey("applications.id"))
-    candidate_id = Column(Integer, ForeignKey("candidates.id"), nullable=True)
-    job_id = Column(Integer, ForeignKey("jobs.id"), nullable=True)
+    application_id = Column(Integer, ForeignKey("applications.id", ondelete="CASCADE"))
+    candidate_id = Column(Integer, ForeignKey("candidates.id", ondelete="CASCADE"), nullable=True)
+    job_id = Column(Integer, ForeignKey("jobs.id", ondelete="CASCADE"), nullable=True)
     interviewer_id = Column(Integer, ForeignKey("users.id"), nullable=True)
     
     questions_json = Column(Text, nullable=True) # List of question strings or structured list
@@ -85,6 +86,9 @@ class Interview(Base):
     ai_feedback = Column(Text, nullable=True)
     
     status = Column(String, default="scheduled") # scheduled, in_progress, completed, cancelled
+    interview_type = Column(String, default="virtual")
+    duration_minutes = Column(Integer, default=45)
+    location = Column(String, default="Video Call")
     scheduled_at = Column(DateTime, nullable=True)
     completed_at = Column(DateTime, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)

@@ -12,13 +12,23 @@ export default function InterviewPage() {
     const [questions, setQuestions] = useState([]);
     const [currentIndex, setCurrentIndex] = useState(0);
     const [difficulty, setDifficulty] = useState("Medium");
-    const [answers, setAnswers] = useState({});
+    const [answers, setAnswers] = useState(() => {
+        const saved = localStorage.getItem(`interview_answers_${candidateId}`);
+        return saved ? JSON.parse(saved) : {};
+    });
+
+    useEffect(() => {
+        localStorage.setItem(`interview_answers_${candidateId}`, JSON.stringify(answers));
+    }, [answers, candidateId]);
+
     const [skipped, setSkipped] = useState(new Set());
     const [loading, setLoading] = useState(true);
     const [submitting, setSubmitting] = useState(false);
     const [resultData, setResultData] = useState(null);
     const [error, setError] = useState(null);
     const [showConfirm, setShowConfirm] = useState(false);
+    const [aiNotAvailable, setAiNotAvailable] = useState(false);
+    const [aiMessage, setAiMessage] = useState("");
 
     // FIX 2: Flat useEffect with cleanup and useCallback
     const fetchQuestions = useCallback(async (isMounted) => {
@@ -28,12 +38,20 @@ export default function InterviewPage() {
             const res = await api.get(`/interview/questions/${candidateId}`);
             if (isMounted) {
                 setInterviewId(res.interview_id || null);
-                setQuestions(Array.isArray(res.questions) ? res.questions : []);
+                // Check if AI is available
+                if (res.ai_available === false) {
+                    setQuestions([]);
+                    setAiNotAvailable(true);
+                    setAiMessage(res.message || "Interview questions will be provided by your interviewer. Please check back closer to your interview date or contact HR for details.");
+                } else {
+                    setQuestions(Array.isArray(res.questions) ? res.questions : []);
+                    setAiNotAvailable(false);
+                }
                 setDifficulty(res.difficulty || "Medium");
             }
         } catch (err) {
             if (isMounted) {
-                setError(err.message || "Failed to synthesize AI interview questions.");
+                setError(err.message || "We could not load your interview questions. Please refresh the page to try again.");
             }
         } finally {
             if (isMounted) {
@@ -48,7 +66,7 @@ export default function InterviewPage() {
         
         // Refresh warning
         const handleBeforeUnload = (e) => {
-            if (Object.keys(answers).length > 0) {
+            if (Object.keys(answers).length > 0 && !resultData) {
                 e.preventDefault();
                 e.returnValue = '';
             }
@@ -59,14 +77,15 @@ export default function InterviewPage() {
             isMounted = false;
             window.removeEventListener('beforeunload', handleBeforeUnload);
         };
-    }, [fetchQuestions, answers]);
+    }, [fetchQuestions, answers, resultData]);
 
     const handleAnswerChange = (qText, val) => {
         setAnswers(prev => ({ ...prev, [qText]: val }));
     };
 
     const handleSkip = () => {
-        const qText = (questions[currentIndex] || {}).question;
+        const q = questions[currentIndex] || {};
+        const qText = q.question || q.question_text;
         setSkipped(prev => {
             const next = new Set(prev);
             if (next.has(qText)) next.delete(qText);
@@ -91,7 +110,10 @@ export default function InterviewPage() {
     };
 
     const submitInterview = async () => {
-        const unanswered = (questions || []).filter(q => !answers[q.question] || answers[q.question].trim() === "").length;
+        const unanswered = (questions || []).filter(q => {
+            const qText = q.question || q.question_text;
+            return !answers[qText] || answers[qText].trim() === "";
+        }).length;
         if (unanswered > 0 && !showConfirm) {
             setShowConfirm(true);
             return;
@@ -105,6 +127,7 @@ export default function InterviewPage() {
                 interview_id: interviewId,
                 answers_dict: answers
             });
+            localStorage.removeItem(`interview_answers_${candidateId}`);
             setResultData({
                 score: res.ai_score,
                 confidence: res.confidence,
@@ -113,7 +136,7 @@ export default function InterviewPage() {
                 explanation: res.explanation
             });
         } catch (err) {
-            setError("Submission failed. Your responses are saved locally, but the AI evaluation failed. Please retry.");
+            setError("We could not submit your interview. Your answers are saved locally. Please try submitting again, or contact support if the problem continues.");
         } finally {
             setSubmitting(false);
         }
@@ -121,10 +144,43 @@ export default function InterviewPage() {
 
     if (loading) return (
         <div className="max-w-4xl mx-auto space-y-6">
-            <h2 className="text-2xl font-bold text-slate-400 animate-pulse text-center">Initializing AI Assessment Environment...</h2>
+            <h2 className="text-2xl font-bold text-slate-400 animate-pulse text-center">Loading your interview questions...</h2>
             <CardSkeleton /><CardSkeleton />
         </div>
     );
+
+    // AI not available - show honest message
+    if (aiNotAvailable || questions.length === 0) {
+        return (
+            <div className="max-w-4xl mx-auto space-y-8 animate-in slide-in-from-bottom duration-500">
+                <header className="flex justify-between items-center border-b border-slate-200 pb-6">
+                    <div className="space-y-1">
+                        <div className="flex items-center space-x-2 text-indigo-900">
+                            <Icons.Dashboard className="w-5 h-5" />
+                            <span className="font-black tracking-widest uppercase text-[10px]">Interview Environment</span>
+                        </div>
+                        <h2 className="text-3xl font-black text-slate-900 tracking-tight">Virtual Technical Interview</h2>
+                    </div>
+                </header>
+
+                <div className="bg-amber-50 border border-amber-200 rounded-2xl p-8 text-center">
+                    <div className="w-16 h-16 bg-amber-100 text-amber-600 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <Icons.AlertTriangle className="w-8 h-8" />
+                    </div>
+                    <h3 className="text-xl font-bold text-amber-900 mb-3">Interview Not Yet Available</h3>
+                    <p className="text-amber-800 max-w-md mx-auto leading-relaxed">
+                        {aiMessage || "Interview questions will be provided by your interviewer. Please check back closer to your interview date or contact HR for details."}
+                    </p>
+                    <button 
+                        onClick={() => navigate('/candidate')} 
+                        className="mt-6 bg-amber-600 text-white font-bold py-3 px-8 rounded-xl hover:bg-amber-700 transition-all"
+                    >
+                        Return to Dashboard
+                    </button>
+                </div>
+            </div>
+        );
+    }
 
     if (resultData) {
         return (
@@ -199,8 +255,8 @@ export default function InterviewPage() {
 
             {/* Navigation Bar */}
             <div className="flex justify-between items-center bg-white p-2 rounded-2xl shadow-sm border border-slate-100 overflow-x-auto gap-2 no-scrollbar">
-                {questions.map((_, idx) => {
-                    const qText = questions[idx].question;
+                {questions.map((q, idx) => {
+                    const qText = q.question || q.question_text;
                     const isAnswered = answers[qText] && answers[qText].trim() !== "";
                     const isSkipped = skipped.has(qText);
                     const isCurrent = currentIndex === idx;
@@ -215,6 +271,8 @@ export default function InterviewPage() {
                                 isSkipped ? 'bg-amber-50 text-amber-600 border-amber-100' :
                                 'bg-slate-50 text-slate-400 border-slate-50'
                             }`}
+                            aria-label={`Question ${idx + 1}${isAnswered ? ' - Answered' : isSkipped ? ' - Skipped' : ''}`}
+                            aria-current={isCurrent ? 'true' : undefined}
                         >
                             {idx + 1}
                         </button>
@@ -232,16 +290,16 @@ export default function InterviewPage() {
                         </div>
                         <div className="space-y-2">
                             <span className="text-[10px] font-black uppercase tracking-widest text-indigo-600">Technical Inquiry</span>
-                            <h4 className="text-xl font-bold text-slate-900 leading-snug">{currentQuestion?.question}</h4>
+                            <h4 className="text-xl font-bold text-slate-900 leading-snug">{currentQuestion?.question || currentQuestion?.question_text}</h4>
                         </div>
                     </div>
                     <div className="p-8">
                         <textarea
                             rows="8"
                             className="w-full bg-slate-50 rounded-2xl border-2 border-transparent focus:border-indigo-500/20 focus:bg-white text-slate-700 leading-relaxed p-6 transition-all placeholder:text-slate-300 outline-none"
-                            placeholder="Type your structured technical response here..."
-                            value={answers[currentQuestion?.question] || ""}
-                            onChange={(e) => handleAnswerChange(currentQuestion.question, e.target.value)}
+                            placeholder="Share your answer here. Be specific about your approach, the technologies you would use, and why you chose them..."
+                            value={answers[currentQuestion?.question || currentQuestion?.question_text] || ""}
+                            onChange={(e) => handleAnswerChange(currentQuestion.question || currentQuestion.question_text, e.target.value)}
                         ></textarea>
                         
                         {skipped.has(currentQuestion?.question) && (
@@ -317,22 +375,25 @@ export default function InterviewPage() {
                         <div className="w-16 h-16 bg-amber-100 text-amber-600 rounded-2xl flex items-center justify-center mb-6">
                             <Icons.AlertTriangle className="w-8 h-8" />
                         </div>
-                        <h3 className="text-2xl font-black text-slate-900 mb-2">Wait a Minute!</h3>
+                        <h3 className="text-2xl font-black text-slate-900 mb-2">You have unfinished questions</h3>
                         <p className="text-slate-500 text-sm leading-relaxed mb-8">
-                            You still have <span className="text-amber-600 font-bold">{questions.filter(q => !answers[q.question] || answers[q.question].trim() === "").length}</span> unanswered questions. Are you sure you're ready for final AI evaluation?
+                            You still have <span className="text-amber-600 font-bold">{(questions || []).filter(q => {
+                                const qText = q.question || q.question_text;
+                                return !answers[qText] || answers[qText].trim() === "";
+                            }).length} unanswered questions</span>. You can go back to complete them, or submit now if you have answered everything you can.
                         </p>
                         <div className="flex flex-col space-y-3">
                             <button
                                 onClick={submitInterview}
                                 className="w-full bg-indigo-900 text-white font-bold py-3 rounded-xl hover:bg-slate-800 transition-all"
                             >
-                                Yes, Submit Anyway
+                                Submit Now
                             </button>
                             <button
                                 onClick={() => setShowConfirm(false)}
                                 className="w-full bg-slate-100 text-slate-600 font-bold py-3 rounded-xl hover:bg-slate-200 transition-all"
                             >
-                                No, Let Me Finish
+                                Go Back and Finish
                             </button>
                         </div>
                     </div>

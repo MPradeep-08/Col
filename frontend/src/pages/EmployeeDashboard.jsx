@@ -1,4 +1,6 @@
+import { useQuery } from '@tanstack/react-query'
 import api from '../services/api'
+import { useAuth } from '../context/AuthContext'
 import Layout from '../components/Layout'
 import { 
   User, Briefcase, Calendar, CreditCard, 
@@ -18,10 +20,15 @@ const StatCard = ({ label, value, subtext, icon, color }) => (
 )
 
 export default function EmployeeDashboard() {
-  const { data: profile, isLoading } = useQuery({
-    queryKey: ['employee-profile'],
-    queryFn: async () => api.get('/employee/profile')
+  const { user } = useAuth()
+  const { data: dashboardData, isLoading } = useQuery({
+    queryKey: ['employee-dashboard'],
+    queryFn: async () => api.get('/employee/dashboard')
   })
+  
+  const empProfile = dashboardData?.employee || {}
+
+  const stats = dashboardData?.stats || { leave_balance: null, pending_requests: 0, notifications: 0 }
 
   const greeting = () => {
     const hour = new Date().getHours()
@@ -35,7 +42,7 @@ export default function EmployeeDashboard() {
       <div className="space-y-8">
         <header className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
-            <h1 className="text-3xl font-bold text-slate-900 font-outfit">{greeting()}, {profile?.full_name}! 👋</h1>
+            <h1 className="text-3xl font-bold text-slate-900 font-outfit">{greeting()}, {user?.full_name}! 👋</h1>
             <p className="text-slate-500 font-medium">It's {format(new Date(), 'EEEE, MMMM do')}. Have a productive day!</p>
           </div>
           <div className="flex items-center gap-3">
@@ -50,22 +57,22 @@ export default function EmployeeDashboard() {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
           <StatCard 
             label="Leave Balance" 
-            value="18 Days" 
-            subtext="Annual leave remaining" 
+            value={stats.leave_balance === null ? "Not Set" : `${stats.leave_balance} Days`} 
+            subtext={stats.leave_balance === null ? "Contact HR to set up your leave allowance" : "Annual leave remaining"} 
             icon={<Calendar size={20} />} 
-            color="bg-blue-50 text-blue-600" 
+            color={stats.leave_balance === null ? "bg-amber-50 text-amber-600" : "bg-blue-50 text-blue-600"} 
           />
           <StatCard 
-            label="Next Payday" 
-            value="Apr 25" 
-            subtext="Payment scheduled" 
+            label="Pending Requests" 
+            value={stats.pending_requests} 
+            subtext={stats.pending_requests === 1 ? "Leave request awaiting approval" : "Leave requests awaiting approval"} 
             icon={<CreditCard size={20} />} 
             color="bg-emerald-50 text-emerald-600" 
           />
           <StatCard 
-            label="Work Anniversary" 
-            value="2 Yrs" 
-            subtext="In 14 days" 
+            label="Notifications" 
+            value={stats.notifications} 
+            subtext={stats.notifications === 1 ? "Unread notification" : "Unread notifications"} 
             icon={<Award size={20} />} 
             color="bg-purple-50 text-purple-600" 
           />
@@ -77,11 +84,11 @@ export default function EmployeeDashboard() {
             <div className="p-8 bg-slate-900 text-white relative">
               <div className="relative z-10 flex items-center gap-6">
                 <div className="w-24 h-24 bg-white/10 backdrop-blur-md rounded-full border-4 border-white/20 flex items-center justify-center text-3xl font-bold">
-                  {profile?.full_name?.charAt(0)}
+                  {user?.full_name?.charAt(0)}
                 </div>
                 <div>
-                  <h2 className="text-2xl font-bold font-outfit">{profile?.full_name}</h2>
-                  <p className="text-blue-400 font-bold uppercase tracking-widest text-[10px] mt-1">{profile?.position}</p>
+                  <h2 className="text-2xl font-bold font-outfit">{user?.full_name}</h2>
+                  <p className="text-blue-400 font-bold uppercase tracking-widest text-[10px] mt-1">{empProfile.position}</p>
                 </div>
               </div>
               <div className="absolute top-0 right-0 w-64 h-64 bg-blue-600/20 rounded-full -mr-32 -mt-32 blur-3xl"></div>
@@ -91,21 +98,21 @@ export default function EmployeeDashboard() {
               <div className="space-y-6">
                 <div>
                   <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-1">Department</p>
-                  <p className="font-bold text-slate-900 flex items-center gap-2"><Briefcase size={16} className="text-slate-400" /> {profile?.department}</p>
+                  <p className="font-bold text-slate-900 flex items-center gap-2"><Briefcase size={16} className="text-slate-400" /> {empProfile.department}</p>
                 </div>
                 <div>
                   <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-1">Location</p>
-                  <p className="font-bold text-slate-900 flex items-center gap-2"><MapPin size={16} className="text-slate-400" /> {profile?.location || 'Remote - HQ'}</p>
+                  <p className="font-bold text-slate-900 flex items-center gap-2"><MapPin size={16} className="text-slate-400" /> {empProfile.location || 'Remote - HQ'}</p>
                 </div>
               </div>
               <div className="space-y-6">
                 <div>
                   <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-1">Employee ID</p>
-                  <p className="font-bold text-slate-900 flex items-center gap-2"><User size={16} className="text-slate-400" /> #{profile?.id}</p>
+                  <p className="font-bold text-slate-900 flex items-center gap-2"><User size={16} className="text-slate-400" /> #{empProfile.id}</p>
                 </div>
                 <div>
                   <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-1">Join Date</p>
-                  <p className="font-bold text-slate-900 flex items-center gap-2"><Clock size={16} className="text-slate-400" /> {profile?.created_at ? format(new Date(profile.created_at), 'MMM dd, yyyy') : 'N/A'}</p>
+                  <p className="font-bold text-slate-900 flex items-center gap-2"><Clock size={16} className="text-slate-400" /> {empProfile.hire_date ? format(new Date(empProfile.hire_date), 'MMM dd, yyyy') : 'N/A'}</p>
                 </div>
               </div>
             </div>

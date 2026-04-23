@@ -1,3 +1,5 @@
+import { useState } from 'react'
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import api from '../services/api'
 import Layout from '../components/Layout'
 import { 
@@ -22,7 +24,7 @@ export default function HRInterviews() {
 
   const { data: interviews, isLoading } = useQuery({
     queryKey: ['hr-interviews'],
-    queryFn: async () => api.get('/hr/interviews')
+    queryFn: async () => api.get('/interview/interviews')
   })
 
   const { data: candidates } = useQuery({
@@ -36,11 +38,21 @@ export default function HRInterviews() {
   })
 
   const scheduleMutation = useMutation({
-    mutationFn: async (data) => api.post('/hr/interviews/schedule', data),
+    mutationFn: async (data) => {
+      const payload = {
+        ...data,
+        candidate_id: parseInt(data.candidate_id, 10),
+        job_id: data.job_id ? parseInt(data.job_id, 10) : null,
+      };
+      return api.post('/interview/schedule', payload);
+    },
     onSuccess: () => {
       queryClient.invalidateQueries(['hr-interviews'])
-      toast.success('Interview scheduled!')
+      toast.success('Interview scheduled successfully. The candidate has been notified in the app.')
       setIsModalOpen(false)
+    },
+    onError: (err) => {
+      toast.error(err?.message || 'Failed to schedule interview. Please check all fields.')
     }
   })
 
@@ -82,7 +94,6 @@ export default function HRInterviews() {
                   <h3 className="font-bold text-slate-900">{interview.candidate?.full_name}</h3>
                   <div className="flex items-center gap-4 mt-1 text-sm text-slate-500 font-medium">
                     <span className="flex items-center gap-1"><Briefcase size={14} /> {interview.job?.title}</span>
-                    <span className="flex items-center gap-1"><Clock size={14} /> {format(new Date(interview.scheduled_at), 'HH:mm')}</span>
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
@@ -128,11 +139,20 @@ export default function HRInterviews() {
 
                 <div className="space-y-3">
                   <h4 className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-2">Target Questions</h4>
-                  {selectedInterview.questions?.slice(0, 3).map((q, i) => (
-                    <div key={i} className="p-3 bg-slate-50 rounded-xl text-xs font-medium text-slate-700 leading-relaxed border border-slate-100">
-                      {typeof q === 'string' ? q : q.question_text}
-                    </div>
-                  ))}
+                  {(() => {
+                    let questions = [];
+                    try {
+                      questions = JSON.parse(selectedInterview.questions_json || '[]');
+                    } catch (e) {
+                      questions = [];
+                    }
+                    
+                    return questions.slice(0, 3).map((q, i) => (
+                      <div key={i} className="p-3 bg-slate-50 rounded-xl text-xs font-medium text-slate-700 leading-relaxed border border-slate-100">
+                        {typeof q === 'string' ? q : (q.question || q.question_text || "No question text")}
+                      </div>
+                    ));
+                  })()}
                 </div>
 
                 <button className="w-full mt-8 py-3 bg-blue-600 text-white rounded-xl font-bold hover:bg-blue-500 transition-all shadow-lg shadow-blue-600/20">
@@ -142,7 +162,8 @@ export default function HRInterviews() {
             ) : (
               <div className="bg-slate-50 border-2 border-dashed border-slate-200 rounded-3xl p-12 text-center text-slate-400">
                 <Calendar size={48} className="mx-auto mb-4 opacity-20" />
-                <p className="font-medium">Select an interview to view preparation details</p>
+                <p className="font-medium">Select an interview from the list</p>
+                <p className="text-slate-400 text-sm mt-1">Click on any scheduled interview to view candidate details and preparation materials.</p>
               </div>
             )}
           </div>
@@ -177,12 +198,15 @@ export default function HRInterviews() {
                     </select>
                   </div>
                   <div className="space-y-1">
-                    <label className="text-xs font-bold text-slate-500 uppercase">Date & Time</label>
+                    <label className="text-xs font-bold text-slate-500 uppercase">Date</label>
                     <input 
-                      type="datetime-local"
+                      type="date"
                       className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl"
-                      value={formData.scheduled_at}
-                      onChange={e => setFormData({...formData, scheduled_at: e.target.value})}
+                      value={formData.scheduled_at ? formData.scheduled_at.split('T')[0] : ''}
+                      onChange={e => {
+                        const date = e.target.value;
+                        setFormData({...formData, scheduled_at: date ? `${date}T10:00:00` : ''})
+                      }}
                     />
                   </div>
                 </div>

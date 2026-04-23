@@ -4,7 +4,7 @@ from sqlalchemy import select
 from app.database import get_db
 from app.models import User, AuditLog
 from app.schemas import RegisterRequest, LoginRequest, TokenResponse, UserResponse
-from app.utils import logger
+from app.utils import logger, log_audit
 from app.config import settings
 from app.core.security import (
     get_password_hash, 
@@ -14,15 +14,22 @@ from app.core.security import (
     verify_token,
     get_current_user
 )
+from app.core.cache import invalidate_cache
 from jose import jwt, JWTError
 from datetime import datetime, timedelta
 from typing import Optional
 import json
 
+from slowapi import Limiter
+from slowapi.util import get_remote_address
+
+limiter = Limiter(key_func=get_remote_address)
+
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 @router.post("/register", status_code=status.HTTP_201_CREATED)
-async def register(payload: RegisterRequest, db: AsyncSession = Depends(get_db)):
+@limiter.limit("300/minute")
+async def register(request: Request, payload: RegisterRequest, db: AsyncSession = Depends(get_db)):
     """Registers a new user (Candidate or HR)."""
     # 1. Existence check
     existing_user = await db.execute(select(User).where(User.email == payload.email))
@@ -39,23 +46,20 @@ async def register(payload: RegisterRequest, db: AsyncSession = Depends(get_db))
     new_user = User(
         full_name=payload.full_name,
         email=payload.email,
-        hashed_password=get_password_hash(payload.password),
+        hashed_password=await get_password_hash(payload.password),
         role=payload.role,
         is_active=True if payload.role == "candidate" else False # HR needs manual approval
     )
     
     db.add(new_user)
     
-    # Audit log
-    audit = AuditLog(
-        action="REGISTER",
-        target_type="user",
-        details=f"User registered with role {payload.role}: {payload.email}"
-    )
-    db.add(audit)
+    await db.flush() # Ensure new_user.id is populated
+    await log_audit(db, new_user.id, "REGISTER", "user", new_user.id, f"Role: {payload.role}")
     
     try:
         await db.commit()
+        # Invalidate analytics buffer to ensure strict dashboard consistency
+        await invalidate_cache("system_analytics")
     except Exception as e:
         await db.rollback()
         logger.error(f"Registration failed: {e}")
@@ -69,7 +73,7 @@ async def login(payload: LoginRequest, response: Response, db: AsyncSession = De
     result = await db.execute(select(User).where(User.email == payload.email))
     user = result.scalar_one_or_none()
     
-    if not user or not verify_password(payload.password, user.hashed_password):
+    if not user or not await verify_password(payload.password, user.hashed_password):
         raise HTTPException(status_code=401, detail="Invalid email or password")
     
     if not user.is_active:
@@ -100,6 +104,9 @@ async def login(payload: LoginRequest, response: Response, db: AsyncSession = De
         samesite="lax",
         max_age=settings.REFRESH_TOKEN_EXPIRE_DAYS * 24 * 3600
     )
+    
+    await log_audit(db, user.id, "LOGIN", "user", user.id, "User logged in")
+    await db.commit()
     
     return {
         "user": {
@@ -148,8 +155,69 @@ async def get_me(current_user: User = Depends(get_current_user)):
     return current_user
 
 @router.post("/logout")
-async def logout(response: Response):
-    """Clears auth cookies."""
+async def logout(response: Response, request: Request, db: AsyncSession = Depends(get_db)):
+    """Clears auth cookies and logs the action if user is authenticated."""
+    access_token = request.cookies.get("access_token")
+    if access_token:
+        try:
+            user = await get_current_user(access_token, db)
+            if user:
+                await log_audit(db, user.id, "LOGOUT", "user", user.id, "User logged out")
+                await db.commit()
+        except Exception:
+            pass # Ignore errors during audit logging for logout
+            
     response.delete_cookie("access_token")
     response.delete_cookie("refresh_token")
     return {"message": "Logged out"}
+
+@router.post("/reset-password-request")
+async def reset_password_request(payload: dict, db: AsyncSession = Depends(get_db)):
+    """Handles password reset request. In a real app, this sends an email."""
+    email = payload.get("email")
+    result = await db.execute(select(User).where(User.email == email))
+    user = result.scalar_one_or_none()
+    
+    if not user:
+        # Return success even if email not found to prevent user enumeration
+        return {"message": "Recovery protocol initiated. Check email if registered."}
+        
+    import secrets
+    token = secrets.token_urlsafe(32)
+    # Store token in DB (omitting full persistence logic for brevity, but model exists)
+    from app.models import PasswordResetToken
+    reset_record = PasswordResetToken(
+        user_id=user.id,
+        token_hash=token, # In real app, hash this
+        expires_at=datetime.utcnow() + timedelta(hours=1)
+    )
+    db.add(reset_record)
+    await log_audit(db, user.id, "PWD_RESET_REQ", "user", user.id, "Password reset link generated")
+    await db.commit()
+    
+    logger.info(f"PASSWORD RESET TOKEN FOR {email}: {token}")
+    return {"message": "Recovery link dispatched."}
+
+@router.post("/reset-password-confirm")
+async def reset_password_confirm(payload: dict, db: AsyncSession = Depends(get_db)):
+    """Confirms password reset using token."""
+    token = payload.get("token")
+    new_password = payload.get("new_password")
+    
+    from app.models import PasswordResetToken
+    result = await db.execute(
+        select(PasswordResetToken, User)
+        .join(User, PasswordResetToken.user_id == User.id)
+        .where(PasswordResetToken.token_hash == token, PasswordResetToken.used_at == None)
+    )
+    record = result.first()
+    if not record or record.PasswordResetToken.expires_at < datetime.utcnow():
+        raise HTTPException(status_code=400, detail="Recovery link expired or invalid.")
+        
+    reset_token, user = record
+    user.hashed_password = await get_password_hash(new_password)
+    reset_token.used_at = datetime.utcnow()
+    
+    await log_audit(db, user.id, "PWD_RESET_CONFIRM", "user", user.id, "Password successfully reset")
+    await db.commit()
+    return {"message": "Credentials updated successfully."}

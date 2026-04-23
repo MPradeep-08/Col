@@ -14,13 +14,13 @@ async def create_test_users():
     test_users = [
         {
             "email": "admin@hr.com",
-            "password": "Admin123!",
+            "password": "admin123",
             "full_name": "System Admin",
             "role": "admin"
         },
         {
             "email": "hr@hr.com",
-            "password": "Hr123456!",
+            "password": "hr123",
             "full_name": "HR Manager",
             "role": "hr"
         },
@@ -31,8 +31,8 @@ async def create_test_users():
             "role": "employee"
         },
         {
-            "email": "candidate@hr.com",
-            "password": "Can123456!",
+            "email": "candidate@test.com",
+            "password": "candidate123",
             "full_name": "Jane Candidate",
             "role": "candidate"
         }
@@ -46,10 +46,11 @@ async def create_test_users():
             
             if not existing_user:
                 print(f"Creating user: {user_data['email']}")
+                hashed_password = await get_password_hash(user_data["password"])
                 user = User(
                     full_name=user_data["full_name"],
                     email=user_data["email"],
-                    hashed_password=get_password_hash(user_data["password"]),
+                    hashed_password=hashed_password,
                     role=user_data["role"],
                     is_active=True
                 )

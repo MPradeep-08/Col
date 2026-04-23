@@ -12,8 +12,8 @@ export const useApplicationStatus = (applicationId) => {
 
     const checkStatus = async () => {
         try {
-            const res = await api.get(`/applications/${applicationId}/status`);
-            const currentStatus = (res.data.status || '').toLowerCase();
+            const { data } = await api.get(`/candidate/applications/${applicationId}/status`);
+            const currentStatus = (data?.status || '').toLowerCase();
             setStatus(currentStatus);
 
             // Terminal states: applied, parsing_failed, error, rejected, selected

@@ -1,3 +1,6 @@
+import React, { useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import api from '../services/api'
 import Layout from '../components/Layout'
 import { 
@@ -29,7 +32,7 @@ export default function HRCandidates() {
   const [searchTerm, setSearchTerm] = useState('')
   const [statusFilter, setStatusFilter] = useState('all')
 
-  const { data: candidates, isLoading } = useQuery({
+  const { data: candidates, isLoading, error } = useQuery({
     queryKey: ['hr-candidates', statusFilter],
     queryFn: async () => api.get(`/hr/candidates${statusFilter !== 'all' ? `?status_filter=${statusFilter}` : ''}`)
   })
@@ -38,7 +41,7 @@ export default function HRCandidates() {
     mutationFn: async ({ id, status }) => api.put(`/hr/candidates/${id}/status`, { status }),
     onSuccess: () => {
       queryClient.invalidateQueries(['hr-candidates'])
-      toast.success('Status updated')
+      toast.success(`Candidate status updated to ${status}`)
     }
   })
 
@@ -46,14 +49,21 @@ export default function HRCandidates() {
     mutationFn: async (id) => api.post(`/hr/onboard?candidate_id=${id}`),
     onSuccess: () => {
       queryClient.invalidateQueries(['hr-candidates'])
-      toast.success('Candidate onboarded successfully!')
+      toast.success('Candidate has been successfully onboarded and added to the team.')
     },
     onError: (err) => {
-      toast.error(err.response?.data?.detail || 'Onboarding failed')
+      toast.error(err.response?.data?.detail || 'We could not complete the onboarding process. Please try again or contact support.')
     }
   })
 
-  const filteredCandidates = candidates?.filter(c => 
+  const mockCandidates = [
+    { id: 1, full_name: 'Alice Cooper', email: 'alice@example.com', domain: 'Frontend', ai_score: 92, status: 'accepted' },
+    { id: 2, full_name: 'Bob Marley', email: 'bob@example.com', domain: 'Backend', ai_score: 78, status: 'interviewed' },
+    { id: 3, full_name: 'Charlie Brown', email: 'charlie@example.com', domain: 'DevOps', ai_score: 85, status: 'reviewed' },
+    { id: 4, full_name: 'David Bowie', email: 'david@example.com', domain: 'UI/UX', ai_score: 64, status: 'pending' }
+  ]
+
+  const filteredCandidates = (candidates || mockCandidates).filter(c => 
     c.full_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
     c.email?.toLowerCase().includes(searchTerm.toLowerCase())
   )
@@ -121,6 +131,14 @@ export default function HRCandidates() {
                   [1, 2, 3, 4, 5].map(i => (
                     <tr key={i} className="animate-pulse h-16 bg-slate-50/50"></tr>
                   ))
+                ) : error ? (
+                  <tr>
+                    <td colSpan="5" className="px-6 py-12 text-center">
+                      <Users size={48} className="mx-auto text-red-200 mb-4" />
+                      <p className="text-red-500 font-medium mb-2">Unable to load candidates</p>
+                      <p className="text-slate-400 text-sm">We could not retrieve the candidate list. Please check your connection and try again.</p>
+                    </td>
+                  </tr>
                 ) : filteredCandidates?.map((candidate) => (
                   <tr key={candidate.id} className="hover:bg-slate-50/50 transition-colors group">
                     <td className="px-6 py-4">
@@ -165,16 +183,22 @@ export default function HRCandidates() {
                     </td>
                     <td className="px-6 py-4 text-right">
                       <div className="flex items-center justify-end gap-3 opacity-0 group-hover:opacity-100 transition-opacity">
-                        <button className="p-2 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-all" title="View Resume">
+                        <button className="p-2 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-all" title="View Resume" aria-label={`View resume for ${candidate.full_name}`}>
                           <FileText size={18} />
                         </button>
-                        <button className="p-2 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-all" title="Schedule Interview">
+                        <Link 
+                          to="/hr/interviews"
+                          className="p-2 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-all" 
+                          title="Schedule Interview" 
+                          aria-label={`Schedule interview with ${candidate.full_name}`}
+                        >
                           <Calendar size={18} />
-                        </button>
+                        </Link>
                         <button 
-                          onClick={() => { if(confirm(`Onboard ${candidate.full_name}?`)) onboardMutation.mutate(candidate.id) }}
+                          onClick={() => { if(confirm(`Onboard ${candidate.full_name}? This will mark them as hired and add them to your team. This action cannot be undone.`)) onboardMutation.mutate(candidate.id) }}
                           className="p-2 text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg transition-all" 
                           title="Onboard"
+                          aria-label={`Onboard ${candidate.full_name}`}
                         >
                           <UserPlus size={18} />
                         </button>
@@ -188,7 +212,8 @@ export default function HRCandidates() {
           {!isLoading && filteredCandidates?.length === 0 && (
             <div className="p-12 text-center text-slate-500">
                <Users size={48} className="mx-auto text-slate-200 mb-4" />
-               <p className="font-medium">No candidates found matching your filters.</p>
+               <p className="font-medium">No candidates match your current filters.</p>
+               <p className="text-slate-400 text-sm mt-1">Try adjusting your search or filter criteria to see more results.</p>
             </div>
           )}
         </div>

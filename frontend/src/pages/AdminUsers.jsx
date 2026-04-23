@@ -13,7 +13,7 @@ export default function AdminUsers() {
   const [searchTerm, setSearchTerm] = useState('')
   const [roleFilter, setRoleFilter] = useState('all')
 
-  const { data: users, isLoading } = useQuery({
+  const { data: users, isLoading, error } = useQuery({
     queryKey: ['admin-users'],
     queryFn: async () => api.get('/admin/users')
   })
@@ -22,7 +22,7 @@ export default function AdminUsers() {
     mutationFn: async ({ id, role }) => api.put(`/admin/users/${id}/role`, { role }),
     onSuccess: () => {
       queryClient.invalidateQueries(['admin-users'])
-      toast.success('Role updated successfully')
+      toast.success(`User role updated to ${role}`)
     }
   })
 
@@ -30,7 +30,7 @@ export default function AdminUsers() {
     mutationFn: async (id) => api.delete(`/admin/users/${id}`),
     onSuccess: () => {
       queryClient.invalidateQueries(['admin-users'])
-      toast.success('User deleted')
+      toast.success('User has been removed from the system.')
     }
   })
 
@@ -102,6 +102,14 @@ export default function AdminUsers() {
                       <td colSpan="4" className="px-6 py-8"><div className="h-4 bg-slate-100 rounded w-full"></div></td>
                     </tr>
                   ))
+                ) : error ? (
+                  <tr>
+                    <td colSpan="4" className="px-6 py-12 text-center">
+                      <Users size={48} className="mx-auto text-red-200 mb-4" />
+                      <p className="text-red-500 font-medium mb-2">Unable to load user list</p>
+                      <p className="text-slate-400 text-sm">We could not retrieve the user directory. Please check your connection and try again.</p>
+                    </td>
+                  </tr>
                 ) : filteredUsers?.map((user) => (
                   <tr key={user.id} className="hover:bg-slate-50 transition-colors">
                     <td className="px-6 py-4">
@@ -139,12 +147,18 @@ export default function AdminUsers() {
                     <td className="px-6 py-4 text-right">
                       <div className="flex items-center justify-end gap-2">
                         <button 
-                          onClick={() => { if(confirm('Delete user?')) deleteUserMutation.mutate(user.id) }} 
+                          onClick={() => { if(confirm(`Remove ${user.full_name} from the system? This action cannot be undone and the user will lose all access.`)) deleteUserMutation.mutate(user.id) }} 
                           className="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-all"
+                          aria-label={`Delete user ${user.full_name}`}
+                          title="Delete user"
                         >
                           <Trash2 size={18} />
                         </button>
-                        <button className="p-2 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-all">
+                        <button 
+                          className="p-2 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-all"
+                          aria-label={`More options for ${user.full_name}`}
+                          title="More options"
+                        >
                           <MoreVertical size={18} />
                         </button>
                       </div>
@@ -157,7 +171,8 @@ export default function AdminUsers() {
           {!isLoading && filteredUsers?.length === 0 && (
             <div className="p-12 text-center">
               <Users size={48} className="mx-auto text-slate-200 mb-4" />
-              <p className="text-slate-500 font-medium">No users found matching your search.</p>
+              <p className="text-slate-500 font-medium">No users match your search.</p>
+              <p className="text-slate-400 text-sm mt-1">Try adjusting your search terms or filters.</p>
             </div>
           )}
         </div>

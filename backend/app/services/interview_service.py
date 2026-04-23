@@ -9,7 +9,7 @@ class InterviewService:
     def __init__(self, db: Session):
         self.repo = InterviewRepository(db)
 
-    def get_or_generate_questions(self, candidate_id: int, domain: str, skills: list):
+    async def get_or_generate_questions(self, candidate_id: int, domain: str, skills: list):
         interview = self.repo.get_interview_by_candidate_id(candidate_id)
         if interview and interview.questions_json:
             return {"interview_id": interview.id, "questions": json.loads(interview.questions_json)}
@@ -27,7 +27,7 @@ class InterviewService:
             
         return {"interview_id": interview.id, "questions": generated_questions, "difficulty": difficulty}
 
-    def evaluate_submission(self, interview_id: int, answers_dict: dict, extracted_skills: list):
+    async def evaluate_submission(self, interview_id: int, answers_dict: dict, extracted_skills: list):
         interview = self.repo.get_interview_by_id(interview_id)
         if not interview:
             raise ResourceNotFoundError("Interview session not found")

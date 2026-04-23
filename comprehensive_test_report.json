@@ -1,0 +1,60 @@
+{
+  "timestamp": "2026-04-23T09:50:06.635244",
+  "phase_0_startup": {
+    "python": "PASS",
+    "venv": "PASS",
+    "config": "PASS",
+    "env_vars": {
+      "GROQ_API_KEY": true,
+      "SMTP_USER": true,
+      "SMTP_PASS": true,
+      "SECRET_KEY": true
+    },
+    "database": "FAIL",
+    "frontend_deps": "PASS"
+  },
+  "phase_1_api": {
+    "total": 0,
+    "passed": 0,
+    "failed": 0,
+    "details": [],
+    "router_files": [
+      "admin.py",
+      "applications.py",
+      "audit.py",
+      "auth.py",
+      "candidate.py",
+      "chatbot.py",
+      "employee.py",
+      "hr.py",
+      "interview.py",
+      "jobs.py",
+      "notifications.py"
+    ]
+  },
+  "phase_2_ai": {
+    "total": 0,
+    "passed": 0,
+    "failed": 0,
+    "details": []
+  },
+  "phase_3_email": {
+    "total": 0,
+    "passed": 0,
+    "failed": 0,
+    "details": []
+  },
+  "phase_4_database": {
+    "total": 0,
+    "passed": 0,
+    "failed": 0,
+    "details": []
+  },
+  "phase_5_security": {
+    "total": 0,
+    "passed": 0,
+    "failed": 0,
+    "details": []
+  },
+  "summary": {}
+}

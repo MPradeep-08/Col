@@ -57,7 +57,7 @@ export default function Register() {
       setSuccessMsg("Registration successful! Redirecting to login portal...");
       setTimeout(() => navigate('/login'), 2000);
     } catch (err) {
-      let msg = typeof err === 'string' ? err : 'Registration failed';
+      let msg = typeof err === 'string' ? err : 'We could not create your account. Please check your information and try again.';
       if (err.response?.data?.detail) msg = err.response.data.detail;
       setError(msg);
     } finally {
@@ -185,13 +185,13 @@ export default function Register() {
                 <label className="text-xs font-black text-slate-400 uppercase tracking-widest pl-1 flex items-center gap-2">
                    <UserCheck size={14} className="text-slate-300" /> Identity
                 </label>
-                <input required type="text" placeholder="Leon S. Kennedy" value={formData.full_name} onChange={e => setFormData({...formData, full_name: e.target.value})} className="w-full h-14 bg-slate-50 border border-slate-200 rounded-2xl px-6 outline-none focus:border-blue-500 focus:bg-white transition-all text-slate-900 font-medium placeholder:text-slate-400" />
+                <input required type="text" placeholder="John Smith" value={formData.full_name} onChange={e => setFormData({...formData, full_name: e.target.value})} className="w-full h-14 bg-slate-50 border border-slate-200 rounded-2xl px-6 outline-none focus:border-blue-500 focus:bg-white transition-all text-slate-900 font-medium placeholder:text-slate-400" />
               </div>
               <div className="space-y-2">
                 <label className="text-xs font-black text-slate-400 uppercase tracking-widest pl-1 flex items-center gap-2">
                    <Mail size={14} className="text-slate-300" /> Contact
                 </label>
-                <input required type="email" placeholder="agent@umbrella.com" value={formData.email} onChange={e => setFormData({...formData, email: e.target.value})} className="w-full h-14 bg-slate-50 border border-slate-200 rounded-2xl px-6 outline-none focus:border-blue-500 focus:bg-white transition-all text-slate-900 font-medium placeholder:text-slate-400" />
+                <input required type="email" placeholder="name@company.com" value={formData.email} onChange={e => setFormData({...formData, email: e.target.value})} className="w-full h-14 bg-slate-50 border border-slate-200 rounded-2xl px-6 outline-none focus:border-blue-500 focus:bg-white transition-all text-slate-900 font-medium placeholder:text-slate-400" />
               </div>
             </div>
 

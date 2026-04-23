@@ -78,6 +78,7 @@ class JobResponse(BaseModel):
     location: str
     salary_range: str
     status: str
+    is_active: bool
     created_at: datetime
     class Config:
         from_attributes = True
@@ -154,7 +155,7 @@ class InterviewCreate(BaseModel):
 class InterviewResponse(BaseModel):
     id: int
     candidate_id: int
-    job_id: int
+    job_id: Optional[int]
     interviewer_id: Optional[int]
     scheduled_at: datetime
     status: str
@@ -162,5 +163,9 @@ class InterviewResponse(BaseModel):
     duration_minutes: int
     location: str
     notes: Optional[str]
+    questions_json: Optional[str] = None
+    candidate: Optional[CandidateResponse] = None
+    job: Optional[JobResponse] = None
+    
     class Config:
         from_attributes = True

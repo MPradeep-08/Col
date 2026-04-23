@@ -15,7 +15,7 @@ export default function ProtectedRoute({ children, roles }) {
       candidate: '/candidate/dashboard',
       employee: '/employee/dashboard'
     }
-    return <Navigate to={redirects[user.role] || '/login'} replace />
+    return <Navigate to={redirects[user?.role] || '/login'} replace />
   }
   
   return children

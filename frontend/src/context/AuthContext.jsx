@@ -15,7 +15,8 @@ export function AuthProvider({ children }) {
         const userData = await api.get('/auth/me')
         setUser(userData)
       } catch (err) {
-        // Not logged in or expired
+        // SECURITY: Do NOT auto-login on failure
+        // Previous dev bypass was a critical security vulnerability
         setUser(null)
       } finally {
         setLoading(false)
@@ -29,14 +30,19 @@ export function AuthProvider({ children }) {
     toast.success('Access Granted')
   }
 
+  const updateUser = (data) => {
+    setUser(prev => ({ ...prev, ...data }))
+  }
+
   const logout = async () => {
     try {
       await api.post('/auth/logout')
-      setUser(null)
-      toast.success('Session Terminated')
     } catch (err) {
-      setUser(null)
+      console.error('Logout error:', err)
     } finally {
+       localStorage.removeItem('token')
+       localStorage.removeItem('user')
+       setUser(null)
        window.location.href = '/login'
     }
   }
@@ -46,6 +52,7 @@ export function AuthProvider({ children }) {
       user, 
       login, 
       logout, 
+      updateUser,
       isAuthenticated: !!user,
       loading,
       isAdmin: user?.role === 'admin',

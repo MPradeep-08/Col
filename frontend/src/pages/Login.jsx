@@ -24,7 +24,6 @@ export default function Login() {
         password 
       });
       
-      console.log('Login response:', res);
       const user = res?.user || res;
       
       if (!user || !user.role) {
@@ -32,10 +31,10 @@ export default function Login() {
       } 
       
       const welcomeMap = {
-        admin: "Welcome back, Admin. System systems are optimal.",
-        hr: "Welcome back. New talent is waiting for review.",
-        candidate: "Welcome back. Track your application status.",
-        employee: "Welcome back. Access your workspace tools."
+        admin: "Welcome back. Your HR dashboard is ready.",
+        hr: "Welcome back. Review your candidate pipeline and upcoming interviews.",
+        candidate: "Welcome back. Check your application status and any updates from the hiring team.",
+        employee: "Welcome back. Access your documents, payslips, and team information."
       };
       setWelcomeMsg(welcomeMap[user.role] || `Welcome back, ${user.full_name}!`);
 
@@ -48,14 +47,11 @@ export default function Login() {
           employee: '/employee/dashboard'
         };
         const redirectUrl = redirectMap[user.role] || '/login';
-        console.log('Redirecting to:', redirectUrl);
         navigate(redirectUrl, { replace: true });
-        // Fallback: force redirect if navigate fails
-        window.location.href = redirectUrl;
       }, 800);
 
     } catch (err) {
-      let msg = typeof err === 'string' ? err : 'Login failed';
+      let msg = typeof err === 'string' ? err : 'We could not sign you in. Please check your email and password and try again.';
       if (err.response?.data?.detail) msg = err.response.data.detail;
       setError(msg);
     } finally {
@@ -154,7 +150,7 @@ export default function Login() {
             <div className="space-y-2">
               <div className="flex justify-between items-center pr-1">
                 <label className="text-xs font-black text-slate-400 uppercase tracking-widest pl-1">Key Security</label>
-                <Link to="/forgot-password" size={13} className="text-xs font-bold text-blue-600 hover:text-blue-700">Restore access</Link>
+                <Link to="/forgot-password" className="text-xs font-bold text-blue-600 hover:text-blue-700">Restore access</Link>
               </div>
               <input 
                 required 

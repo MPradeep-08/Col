@@ -1,0 +1,95 @@
+{
+  "timestamp": "2026-04-23T09:51:45.763406",
+  "tests": [
+    {
+      "name": "Python Version",
+      "passed": true,
+      "details": "Python 3.11.3"
+    },
+    {
+      "name": "Config Module",
+      "passed": true,
+      "details": "Loaded successfully"
+    },
+    {
+      "name": "Env: SECRET_KEY",
+      "passed": true,
+      "details": "SET"
+    },
+    {
+      "name": "Env: DATABASE_URL",
+      "passed": true,
+      "details": "SET"
+    },
+    {
+      "name": "Env: GROQ_API_KEY",
+      "passed": true,
+      "details": "SET"
+    },
+    {
+      "name": "Env: SMTP_USER",
+      "passed": true,
+      "details": "SET"
+    },
+    {
+      "name": "Env: SMTP_PASS",
+      "passed": true,
+      "details": "SET"
+    },
+    {
+      "name": "Database Connection",
+      "passed": false,
+      "details": "greenlet_spawn has not been called; can't call await_only() here. Was IO attempted in an unexpected place? (Background on this error at: https://sqlalche.me/e/20/xd2s)"
+    },
+    {
+      "name": "Router Files",
+      "passed": true,
+      "details": "Found 11 routers: admin.py, applications.py, audit.py, auth.py, candidate.py, chatbot.py, employee.py, hr.py, interview.py, jobs.py, notifications.py"
+    },
+    {
+      "name": "node_modules",
+      "passed": true,
+      "details": "Installed"
+    },
+    {
+      "name": "Frontend .env",
+      "passed": true,
+      "details": "Found"
+    },
+    {
+      "name": "Import: app.models",
+      "passed": true,
+      "details": "OK"
+    },
+    {
+      "name": "Import: app.schemas",
+      "passed": true,
+      "details": "OK"
+    },
+    {
+      "name": "Import: app.utils",
+      "passed": true,
+      "details": "OK"
+    },
+    {
+      "name": "Import: app.services.ai_service",
+      "passed": true,
+      "details": "OK"
+    },
+    {
+      "name": "Import: app.services.email_service",
+      "passed": true,
+      "details": "OK"
+    },
+    {
+      "name": "Dir: uploads",
+      "passed": true,
+      "details": "Exists"
+    },
+    {
+      "name": "Dir: logs",
+      "passed": true,
+      "details": "Exists"
+    }
+  ]
+}

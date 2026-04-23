@@ -2,6 +2,7 @@ from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession, async_sess
 from sqlalchemy.orm import declarative_base
 from sqlalchemy.pool import StaticPool
 from sqlalchemy import text
+from fastapi import HTTPException
 from app.config import settings
 import logging
 
@@ -15,8 +16,13 @@ DATABASE_URL = settings.DATABASE_URL or "sqlite+aiosqlite:///./hr_system.db"
 
 # Engine configuration for both SQLite (aiosqlite) and PostgreSQL (asyncpg)
 engine_args = {
-    "echo": settings.DEBUG,
+    "echo": False,
 }
+
+if not DATABASE_URL.startswith("sqlite"):
+    engine_args["pool_size"] = 15
+    engine_args["max_overflow"] = 10
+    engine_args["connect_args"] = {"command_timeout": 5.0}
 
 # SQLite specific optimization for async
 if DATABASE_URL.startswith("sqlite"):
@@ -52,6 +58,9 @@ async def get_db():
     async with AsyncSessionLocal() as session:
         try:
             yield session
+        except HTTPException:
+            # Let FastAPI handle HTTP exceptions normally without logging them as DB errors
+            raise
         except Exception as e:
             logger.error(f"Database session error: {e}")
             await session.rollback()

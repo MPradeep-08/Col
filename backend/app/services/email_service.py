@@ -28,3 +28,8 @@ class EmailService:
         except Exception as e:
             logger.error(f"Failed to send email to {recipient}: {e}")
             return False
+
+# Standalone function for convenience
+def send_email(subject: str, recipient: str, body: str) -> bool:
+    """Send an email using the EmailService."""
+    return EmailService.send_email(subject, recipient, body)

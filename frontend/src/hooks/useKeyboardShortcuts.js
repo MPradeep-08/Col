@@ -39,8 +39,13 @@ export default function useKeyboardShortcuts(onNew, onSearch, onHome, onEscape) 
         if (onHome) {
           onHome();
         } else {
-          const user = JSON.parse(localStorage.getItem('user'));
-          if (user) {
+          let user = null
+          try {
+            user = JSON.parse(localStorage.getItem('user'))
+          } catch (e) {
+            user = null
+          }
+          if (user?.role === 'admin' && (e.key === '?' || e.key === '/')) {  
             navigate(`/${user.role}/dashboard`);
           } else {
             navigate('/login');

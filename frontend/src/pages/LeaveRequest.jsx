@@ -1,3 +1,5 @@
+import React, { useState } from 'react'
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import api from '../services/api'
 import Layout from '../components/Layout'
 import { 
@@ -24,7 +26,7 @@ export default function LeaveRequest() {
 
   // Mutations
   const submitMutation = useMutation({
-    mutationFn: async (data) => api.post('/employee/leave', data),
+    mutationFn: async (data) => api.post('/employee/leave/request', data),
     onSuccess: () => {
       queryClient.invalidateQueries(['leave-history'])
       toast.success('Leave request submitted!')

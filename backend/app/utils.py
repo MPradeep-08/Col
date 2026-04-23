@@ -1,4 +1,5 @@
 import os
+from typing import Optional
 import logging
 import json
 import uuid
@@ -12,7 +13,23 @@ from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.orm import Session
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.database import get_db
-from app.models import User, Notification
+from app.models import User, Notification, AuditLog
+
+async def log_audit(db: AsyncSession, user_id: Optional[int], action: str, target_type: str, target_id: Optional[int] = None, details: Optional[str] = None):
+    """
+    Records an action in the audit logs.
+    """
+    log = AuditLog(
+        user_id=user_id,
+        action=action,
+        target_type=target_type,
+        target_id=target_id,
+        details=details,
+        created_at=datetime.now(timezone.utc).replace(tzinfo=None)
+    )
+    db.add(log)
+    await db.flush()
+    return log
 
 async def notify(db: AsyncSession, user_id: int, title: str, message: str):
     """

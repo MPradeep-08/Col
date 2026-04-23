@@ -3,9 +3,8 @@ import api from '../services/api';
 import { Icons } from '../components/Icons';
 
 export default function Chatbot() {
-    const [messages, setMessages] = useState([
-        { sender: 'bot', text: 'Greetings. I am your specialized AI Workforce Intelligence Assistant. I have context-aware access to your department norms and organizational data. How can I facilitate your productivity today?' }
-    ]);
+    const [messages, setMessages] = useState([]);
+    const [aiAvailable, setAiAvailable] = useState(true);
     const [input, setInput] = useState('');
     const [loading, setLoading] = useState(false);
     const scrollRef = useRef(null);
@@ -25,7 +24,17 @@ export default function Chatbot() {
                 { sender: 'user', text: h.message },
                 { sender: 'bot', text: h.response }
             ]).flat();
-            setMessages(formatted);
+            if (formatted.length > 0) {
+                setMessages(formatted);
+            } else {
+                // No history - show welcome message based on AI availability
+                setMessages([{ 
+                    sender: 'bot', 
+                    text: aiAvailable 
+                        ? "Hi! I'm your HR assistant. I can help answer questions about jobs, your applications, and company policies. What would you like to know?"
+                        : "The AI assistant is not available right now. Please contact HR directly for help."
+                }]);
+            }
         } catch (e) {
             console.error('History error:', e);
         }
@@ -42,10 +51,15 @@ export default function Chatbot() {
 
         try {
             const res = await api.post('/chatbot/chat', { message: userMsg });
-            // Interceptor returns res.data
-            setMessages(prev => [...prev, { sender: 'bot', text: res.response }]);
+            // Check if AI is available based on response
+            if (res.available === false) {
+                setAiAvailable(false);
+                setMessages(prev => [...prev, { sender: 'bot', text: res.message || 'The AI assistant is not available right now. Please contact HR directly for help.' }]);
+            } else {
+                setMessages(prev => [...prev, { sender: 'bot', text: res.response }]);
+            }
         } catch (err) {
-            setMessages(prev => [...prev, { sender: 'bot', text: 'Connectivity issue detected. Please verify your authentication status or contact infrastructure support.' }]);
+            setMessages(prev => [...prev, { sender: 'bot', text: 'Unable to connect right now. Please check your internet and try again.' }]);
         } finally {
             setLoading(false);
         }
@@ -62,8 +76,8 @@ export default function Chatbot() {
                     <div>
                         <h3 className="text-white font-bold tracking-tight">AI Workforce Assistant</h3>
                         <div className="flex items-center space-x-1.5">
-                            <span className="w-2 h-2 bg-emerald-400 rounded-full animate-pulse"></span>
-                            <span className="text-[10px] text-indigo-200 uppercase font-black tracking-widest">Enterprise Neural Engine Online</span>
+                            <span className={`w-2 h-2 rounded-full animate-pulse ${aiAvailable ? 'bg-emerald-400' : 'bg-amber-400'}`}></span>
+                            <span className="text-[10px] text-indigo-200 uppercase font-black tracking-widest">{aiAvailable ? 'Online and ready to help' : 'Assistant offline - Contact HR'}</span>
                         </div>
                     </div>
                 </div>

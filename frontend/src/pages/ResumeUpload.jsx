@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react'
 import Layout from '../components/Layout'
 import api from '../services/api'
-import HelpTooltip from '../components/HelpTooltip'
-import Button from '../components/Button'
+import { FileText, Upload, CheckCircle, AlertCircle, Loader2, Info, ChevronRight, Sparkles } from 'lucide-react'
+import toast from 'react-hot-toast'
 
 export default function ResumeUpload() {
   const [file, setFile] = useState(null)
@@ -12,7 +12,7 @@ export default function ResumeUpload() {
   const [showTips, setShowTips] = useState(false)
 
   useEffect(() => {
-    document.title = "Upload Resume | HR Platform"
+    document.title = "Resume & AI Parsing | AI Virtual HR"
   }, [])
 
   const handleFileChange = (e) => {
@@ -25,8 +25,10 @@ export default function ResumeUpload() {
     if (selected && allowedTypes.includes(selected.type)) {
       setFile(selected)
       setError('')
+      toast.success(`${selected.name} selected`)
     } else if (selected) {
       setError('Please select a valid PDF or Word (DOC/DOCX) file.')
+      toast.error('Invalid file type')
     }
   }
 
@@ -42,149 +44,179 @@ export default function ResumeUpload() {
         headers: { 'Content-Type': 'multipart/form-data' }
       })
       setParsedData(res)
+      toast.success('Resume analyzed successfully!')
     } catch (e) {
-      setError(typeof e === 'string' ? e : 'Upload failed')
+      const msg = typeof e === 'string' ? e : (e.response?.data?.detail || 'Upload failed')
+      setError(msg)
+      toast.error(msg)
     } finally {
       setLoading(false)
     }
   }
 
-  const navLinks = [
-    { to: '/candidate/dashboard', label: 'Dashboard', icon: '⊞' },
-    { to: '/candidate/profile', label: 'My Profile', icon: '👤' },
-    { to: '/candidate/resume', label: 'Resume', icon: '📄' },
-    { to: '/candidate/jobs', label: 'Browse Jobs', icon: '🔍' },
-    { to: '/candidate/applications', label: 'My Applications', icon: '📋' },
-    { to: '/candidate/interviews', label: 'Interviews', icon: '📅' },
-  ]
-
   return (
-    <Layout title="Resume Management" navLinks={navLinks}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '24px' }}>
-        <h2 style={{ fontSize: '20px', fontWeight: '700', color: '#0F172A', margin: 0 }}>Resume Management</h2>
-        <HelpTooltip text="Upload a PDF or Word resume. Our AI will automatically extract your skills and experience." />
-      </div>
+    <Layout>
+      <div className="max-w-6xl space-y-8">
+        <header>
+          <h1 className="text-2xl font-bold text-slate-900 font-outfit">Resume Intelligence</h1>
+          <p className="text-slate-500 font-medium">Upload your resume to automatically populate your profile with AI-extracted skills.</p>
+        </header>
 
-      {/* Step-by-Step Guide */}
-      {!parsedData && (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '16px', marginBottom: '32px' }}>
-          {[
-            { step: 1, title: 'Prepare', desc: 'PDF or Word format' },
-            { step: 2, title: 'Size', desc: 'Under 5MB' },
-            { step: 3, title: 'Upload', desc: 'Drag & drop or click' },
-            { step: 4, title: 'AI Parse', desc: 'Skills extracted automatically' },
-          ].map((s, i) => (
-            <div key={i} style={{ padding: '16px', background: 'white', border: '1px solid #E2E8F0', borderRadius: '12px', display: 'flex', gap: '12px', alignItems: 'center' }}>
-              <div style={{ width: '24px', height: '24px', borderRadius: '50%', background: '#EFF6FF', color: '#1E40AF', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '12px', fontWeight: '700', flexShrink: 0 }}>{s.step}</div>
-              <div>
-                <div style={{ fontSize: '13px', fontWeight: '700', color: '#0F172A' }}>{s.title}</div>
-                <div style={{ fontSize: '11px', color: '#64748B' }}>{s.desc}</div>
+        {!parsedData && (
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+            {[
+              { step: 1, title: 'Format', desc: 'PDF or Word', icon: <FileText size={16} /> },
+              { step: 2, title: 'Size', desc: 'Max 5MB', icon: <Info size={16} /> },
+              { step: 3, title: 'Upload', desc: 'Drag & Drop', icon: <Upload size={16} /> },
+              { step: 4, title: 'AI Parse', desc: 'Auto-extract', icon: <Sparkles size={16} /> },
+            ].map((s, i) => (
+              <div key={i} className="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm flex items-center gap-4">
+                <div className="w-10 h-10 bg-slate-50 text-slate-400 rounded-xl flex items-center justify-center flex-shrink-0">
+                  {s.icon}
+                </div>
+                <div>
+                  <h4 className="text-xs font-bold text-slate-900">{s.title}</h4>
+                  <p className="text-[10px] text-slate-500 uppercase tracking-widest font-bold">{s.desc}</p>
+                </div>
               </div>
-            </div>
-          ))}
-        </div>
-      )}
-
-      <div style={{ display: 'flex', gap: '32px', flexWrap: 'wrap' }}>
-        {/* Left: Upload Section */}
-        <div style={{ flex: 1, minWidth: '320px' }}>
-          <div 
-            style={{ 
-              height: '300px', border: '2px dashed #E2E8F0', borderRadius: '12px',
-              display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
-              background: '#F8FAFC', cursor: 'pointer', transition: 'border-color 0.2s',
-              textAlign: 'center', padding: '20px'
-            }}
-            onClick={() => document.getElementById('file-input').click()}
-            onMouseEnter={e => e.currentTarget.style.borderColor = '#3B82F6'}
-            onMouseLeave={e => e.currentTarget.style.borderColor = '#E2E8F0'}
-          >
-            <input id="file-input" type="file" hidden onChange={handleFileChange} accept=".pdf,.doc,.docx" />
-            <div style={{ fontSize: '48px', marginBottom: '16px' }}>📄</div>
-            <p style={{ fontSize: '14px', fontWeight: '500', color: '#0F172A', margin: 0 }}>{file ? file.name : 'Click to upload or drag & drop'}</p>
-            <p style={{ fontSize: '12px', color: '#64748B', marginTop: '8px' }}>PDF, DOC, DOCX • Max 5MB</p>
+            ))}
           </div>
+        )}
 
-          {error && <div style={{ marginTop: '16px', color: '#DC2626', fontSize: '13px', padding: '12px', background: '#FEF2F2', borderRadius: '6px' }}>{error}</div>}
-
-          <Button 
-            onClick={handleUpload}
-            loading={loading}
-            disabled={!file}
-            style={{ width: '100%', marginTop: '24px' }}
-          >
-            Upload & Parse Resume
-          </Button>
-
-          {/* Tips Section */}
-          <div style={{ marginTop: '32px' }}>
-            <button 
-              onClick={() => setShowTips(!showTips)}
-              style={{ width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px', background: 'none', border: '1px solid #E2E8F0', borderRadius: '8px', cursor: 'pointer', fontSize: '13px', fontWeight: '600', color: '#475569' }}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+          {/* Upload Section */}
+          <div className="space-y-6">
+            <div 
+              className={`relative h-80 border-2 border-dashed rounded-3xl flex flex-col items-center justify-center transition-all cursor-pointer p-8 text-center group ${
+                file ? 'border-blue-500 bg-blue-50/30' : 'border-slate-200 bg-slate-50 hover:border-blue-400 hover:bg-white'
+              }`}
+              onClick={() => document.getElementById('file-input').click()}
             >
-              <span>Tips for better AI parsing</span>
-              <span>{showTips ? '▲' : '▼'}</span>
+              <input id="file-input" type="file" hidden onChange={handleFileChange} accept=".pdf,.doc,.docx" />
+              
+              <div className={`w-20 h-20 rounded-2xl flex items-center justify-center mb-6 transition-all ${
+                file ? 'bg-blue-600 text-white shadow-xl shadow-blue-600/20' : 'bg-white text-slate-400 shadow-sm group-hover:scale-110'
+              }`}>
+                {file ? <CheckCircle size={40} /> : <Upload size={40} />}
+              </div>
+
+              <h3 className="text-lg font-bold text-slate-900 mb-2">
+                {file ? file.name : 'Select Resume'}
+              </h3>
+              <p className="text-sm text-slate-500 max-w-xs mx-auto">
+                {file ? 'Click to change file or proceed to upload.' : 'Drag and drop your file here, or click to browse local files.'}
+              </p>
+
+              {file && (
+                <div className="mt-6 px-4 py-1.5 bg-blue-100 text-blue-700 text-[10px] font-black uppercase tracking-widest rounded-full">
+                  Ready for AI Analysis
+                </div>
+              )}
+            </div>
+
+            {error && (
+              <div className="flex items-center gap-3 p-4 bg-red-50 border border-red-100 text-red-600 rounded-2xl text-sm font-medium animate-in fade-in">
+                <AlertCircle size={18} />
+                {error}
+              </div>
+            )}
+
+            <button 
+              onClick={handleUpload}
+              disabled={!file || loading}
+              className="w-full py-4 bg-slate-900 text-white rounded-2xl font-bold hover:bg-slate-800 transition-all shadow-xl shadow-slate-900/20 disabled:opacity-50 disabled:shadow-none flex items-center justify-center gap-3"
+            >
+              {loading ? <Loader2 className="animate-spin" /> : <Sparkles size={20} />}
+              {loading ? 'Analyzing with AI...' : 'Upload & Start AI Analysis'}
             </button>
-            {showTips && (
-              <div style={{ padding: '16px', border: '1px solid #E2E8F0', borderTop: 'none', borderRadius: '0 0 8px 8px', background: '#F8FAFC', fontSize: '13px', color: '#64748B', lineHeight: '1.6' }}>
-                <ul style={{ margin: 0, paddingLeft: '20px' }}>
-                  <li>Use standard section headers: Experience, Education, Skills</li>
-                  <li>Include job titles and company names</li>
-                  <li>List skills clearly in a dedicated section</li>
-                  <li>Avoid images, tables, and complex formatting</li>
-                </ul>
-              </div>
-            )}
+
+            <div className="bg-white rounded-2xl border border-slate-100 p-6">
+               <button 
+                 onClick={() => setShowTips(!showTips)}
+                 className="w-full flex items-center justify-between text-slate-900"
+               >
+                 <span className="font-bold text-sm">Parsing Optimization Tips</span>
+                 <ChevronRight className={`transition-transform ${showTips ? 'rotate-90' : ''}`} size={18} />
+               </button>
+               {showTips && (
+                 <ul className="mt-4 space-y-3 text-xs text-slate-500 font-medium leading-relaxed list-disc pl-4">
+                   <li>Use standard headers (Experience, Education, Skills).</li>
+                   <li>Avoid complex multi-column layouts or tables.</li>
+                   <li>Ensure the file text is selectable (not an image PDF).</li>
+                   <li>Include clear dates for your work experience.</li>
+                 </ul>
+               )}
+            </div>
           </div>
-        </div>
 
-        {/* Right: Parsed Results */}
-        <div style={{ flex: 1, minWidth: '320px' }}>
-          <div style={{ background: 'white', border: '1px solid #E2E8F0', borderRadius: '12px', padding: '24px', minHeight: '300px' }}>
-            {parsedData ? (
-              <div className="page-enter">
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#059669', marginBottom: '24px' }}>
-                  <span style={{ fontSize: '20px' }}>✅</span>
-                  <span style={{ fontSize: '15px', fontWeight: '700' }}>Resume uploaded! Here's what we found:</span>
+          {/* Results Section */}
+          <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden min-h-[400px] flex flex-col">
+            <div className="px-8 py-6 border-b border-slate-50 bg-slate-50/50 flex items-center justify-between">
+               <h3 className="font-bold text-slate-900">Extracted Intelligence</h3>
+               <div className="px-3 py-1 bg-white border border-slate-200 rounded-lg text-[10px] font-bold text-slate-500 uppercase tracking-widest">
+                 Live Preview
+               </div>
+            </div>
+
+            <div className="p-8 flex-grow">
+              {parsedData ? (
+                <div className="space-y-8 animate-in fade-in zoom-in-95 duration-300">
+                   {parsedData.ai_available === false ? (
+                     <div className="flex flex-col items-center justify-center text-center pt-12">
+                        <div className="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mb-4">
+                           <CheckCircle size={32} />
+                        </div>
+                        <h4 className="text-xl font-bold text-slate-900 mb-2">Upload Complete</h4>
+                        <p className="text-sm text-slate-500 max-w-sm">Our system is currently in manual review mode. Your resume has been securely stored and will be reviewed by our HR team shortly.</p>
+                     </div>
+                   ) : (
+                     <div className="space-y-8">
+                        <section>
+                          <h4 className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] mb-4">Identified Skills</h4>
+                          <div className="flex flex-wrap gap-2">
+                            {(parsedData.skills || []).length > 0 ? parsedData.skills.map(skill => (
+                              <span key={skill} className="px-4 py-1.5 bg-indigo-50 text-indigo-600 rounded-xl text-xs font-bold border border-indigo-100">
+                                {skill}
+                              </span>
+                            )) : <span className="text-slate-400 italic text-sm">No skills identified yet.</span>}
+                          </div>
+                        </section>
+
+                        {parsedData.summary && (
+                          <section>
+                            <h4 className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] mb-4">Profile Summary</h4>
+                            <div className="p-5 bg-slate-50 rounded-2xl border border-slate-100 text-sm text-slate-600 leading-relaxed font-medium">
+                               {parsedData.summary}
+                            </div>
+                          </section>
+                        )}
+
+                        {parsedData.experience && parsedData.experience.length > 0 && (
+                          <section>
+                            <h4 className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] mb-4">Professional History</h4>
+                            <div className="space-y-3">
+                               {parsedData.experience.map((exp, i) => (
+                                 <div key={i} className="flex gap-4 group">
+                                    <div className="w-1.5 h-1.5 bg-blue-500 rounded-full mt-2 group-hover:scale-150 transition-transform"></div>
+                                    <p className="text-sm text-slate-600 font-medium">{exp}</p>
+                                 </div>
+                               ))}
+                            </div>
+                          </section>
+                        )}
+                     </div>
+                   )}
                 </div>
-                
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
-                  <div>
-                    <h4 style={{ fontSize: '12px', fontWeight: '600', color: '#64748B', textTransform: 'uppercase', marginBottom: '12px' }}>Extracted Skills</h4>
-                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-                      {(parsedData.skills || []).length > 0 ? parsedData.skills.map(skill => (
-                        <span key={skill} style={{ padding: '4px 12px', background: '#EFF6FF', color: '#1D4ED8', borderRadius: '16px', fontSize: '12px', fontWeight: '500' }}>{skill}</span>
-                      )) : <span style={{ fontSize: '12px', color: '#94A3B8' }}>No skills extracted.</span>}
-                    </div>
-                  </div>
-                  
-                  <div>
-                    <h4 style={{ fontSize: '12px', fontWeight: '600', color: '#64748B', textTransform: 'uppercase', marginBottom: '12px' }}>Summary</h4>
-                    <div style={{ fontSize: '13px', color: '#475569', background: '#F8FAFC', padding: '16px', borderRadius: '8px', border: '1px solid #E2E8F0' }}>
-                      <p style={{ margin: 0 }}>{parsedData.summary || 'Resume parsed without summary.'}</p>
-                    </div>
-                  </div>
-
-                  {parsedData.experience && parsedData.experience.length > 0 && (
-                    <div>
-                      <h4 style={{ fontSize: '12px', fontWeight: '600', color: '#64748B', textTransform: 'uppercase', marginBottom: '12px' }}>Experience</h4>
-                      <ul style={{ margin: 0, paddingLeft: '20px', fontSize: '13px', color: '#475569' }}>
-                        {parsedData.experience.map((exp, i) => <li key={i} style={{ marginBottom: '4px' }}>{exp}</li>)}
-                      </ul>
-                    </div>
-                  )}
-
-                  <div style={{ padding: '12px', background: '#FFF7ED', border: '1px solid #FFEDD5', borderRadius: '8px', color: '#9A3412', fontSize: '12px' }}>
-                    <strong>Note:</strong> AI Parsing is currently using optimized fallback logic for high speed.
-                  </div>
+              ) : (
+                <div className="flex flex-col items-center justify-center h-full text-center py-20 opacity-40">
+                   <div className="w-24 h-24 bg-slate-50 rounded-3xl flex items-center justify-center mb-6">
+                      <FileText size={48} className="text-slate-300" />
+                   </div>
+                   <h4 className="text-lg font-bold text-slate-900 mb-2">No Data Analyzed</h4>
+                   <p className="text-sm text-slate-500 max-w-xs">Upload your resume to see AI-extracted intelligence and profile insights here.</p>
                 </div>
-              </div>
-            ) : (
-              <div style={{ textAlign: 'center', paddingTop: '80px' }}>
-                <div style={{ fontSize: '48px', marginBottom: '16px', opacity: 0.5 }}>🔍</div>
-                <p style={{ fontSize: '14px', color: '#64748B', maxWidth: '240px', margin: '0 auto' }}>Upload your resume to see AI-extracted information here.</p>
-              </div>
-            )}
+              )}
+            </div>
           </div>
         </div>
       </div>

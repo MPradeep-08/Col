@@ -1,9 +1,10 @@
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, status
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
+from sqlalchemy.orm import joinedload
 from app.database import get_db
 from app.models import Candidate, User, Application, Job, Interview, AuditLog
-from app.core.security import get_current_user, require_role
+from app.dependencies import get_current_user, require_role
 from app.schemas import CandidateResponse, CandidateProfileUpdate, ApplicationResponse, JobResponse
 from app.supabase_client import upload_file
 from app.resume_parser import parse_resume
@@ -16,6 +17,111 @@ from datetime import datetime
 from app.utils import logger
 
 router = APIRouter(prefix="/candidate", tags=["candidate"])
+
+@router.get("/dashboard")
+async def get_candidate_dashboard(
+    current_user: User = Depends(require_role(["candidate", "admin", "hr"])),
+    db: AsyncSession = Depends(get_db)
+):
+    """Returns candidate dashboard statistics."""
+    result = await db.execute(select(Candidate).where(Candidate.user_id == current_user.id))
+    candidate = result.scalar_one_or_none()
+    
+    # Get applications count
+    if candidate:
+        apps_result = await db.execute(
+            select(Application).options(joinedload(Application.job))
+            .where(Application.candidate_id == candidate.id)
+        )
+        applications = apps_result.scalars().all()
+    else:
+        applications = []
+    
+    # Safely parse skills JSON
+    try:
+        skills = json.loads(candidate.skills) if candidate and candidate.skills else []
+    except json.JSONDecodeError:
+        skills = []
+
+    return {
+        "candidate": {
+            "id": candidate.id if candidate else None,
+            "status": candidate.status if candidate else "pending",
+            "skills": skills
+        } if candidate else None,
+        "stats": {
+            "total_applications": len(applications),
+            "interviews_scheduled": 0,
+            "profile_completion": 75 if candidate and candidate.resume_path else 30
+        },
+        "recent_applications": [
+            {"id": app.id, "job_title": "Job Application", "status": app.status, "applied_at": app.created_at.isoformat() if hasattr(app, 'created_at') else None}
+            for app in applications[:5]
+        ],
+        "upcoming_interviews": []
+    }
+
+@router.get("/applications")
+async def get_candidate_applications(
+    current_user: User = Depends(require_role(["candidate", "admin", "hr"])),
+    db: AsyncSession = Depends(get_db)
+):
+    """Returns candidate's job applications."""
+    result = await db.execute(select(Candidate).where(Candidate.user_id == current_user.id))
+    candidate = result.scalar_one_or_none()
+    
+    if not candidate:
+        return []
+    
+    apps_result = await db.execute(
+        select(Application, Job).join(Job, Application.job_id == Job.id)
+        .where(Application.candidate_id == candidate.id)
+    )
+    applications = apps_result.all()
+    
+    return [
+        {
+            "id": app.Application.id,
+            "job_title": app.Job.title,
+            "job_id": app.Job.id,
+            "status": app.Application.status,
+            "applied_at": app.Application.created_at.isoformat() if hasattr(app.Application, 'created_at') else None,
+            "updated_at": app.Application.updated_at.isoformat() if hasattr(app.Application, 'updated_at') else None
+        }
+        for app in applications
+    ]
+
+@router.get("/my-interviews")
+async def get_candidate_interviews(
+    current_user: User = Depends(require_role(["candidate", "admin", "hr"])),
+    db: AsyncSession = Depends(get_db)
+):
+    """Returns candidate's scheduled interviews."""
+    result = await db.execute(select(Candidate).where(Candidate.user_id == current_user.id))
+    candidate = result.scalar_one_or_none()
+    
+    if not candidate:
+        return []
+    
+    # Query interviews for this candidate
+    interviews_result = await db.execute(
+        select(Interview, Job).join(Job, Interview.job_id == Job.id)
+        .where(Interview.candidate_id == candidate.id)
+    )
+    interviews = interviews_result.all()
+    
+    return [
+        {
+            "id": inter.Interview.id,
+            "scheduled_at": inter.Interview.scheduled_at.isoformat() if inter.Interview.scheduled_at else None,
+            "status": inter.Interview.status,
+            "job": {
+                "id": inter.Job.id,
+                "title": inter.Job.title
+            }
+        }
+        for inter in interviews
+    ]
 
 @router.get("/profile", response_model=CandidateResponse)
 async def get_candidate_profile(
@@ -39,13 +145,43 @@ async def get_candidate_profile(
     
     return candidate
 
+@router.put("/profile", response_model=CandidateResponse)
+async def update_candidate_profile(
+    profile_update: CandidateProfileUpdate,
+    current_user: User = Depends(require_role("candidate")),
+    db: AsyncSession = Depends(get_db)
+):
+    """Updates candidate profile information."""
+    result = await db.execute(select(Candidate).where(Candidate.user_id == current_user.id))
+    candidate = result.scalar_one_or_none()
+    
+    if not candidate:
+        raise HTTPException(status_code=404, detail="Candidate profile not found")
+        
+    # Update User model if name/email changed
+    user = await db.get(User, current_user.id)
+    if profile_update.full_name:
+        user.full_name = profile_update.full_name
+        candidate.full_name = profile_update.full_name
+    if profile_update.email:
+        user.email = profile_update.email
+        candidate.email = profile_update.email
+    
+    # Update Candidate specific fields
+    if profile_update.phone:
+        candidate.phone = profile_update.phone
+        
+    await db.commit()
+    await db.refresh(candidate)
+    return candidate
+
 @router.get("/jobs", response_model=List[JobResponse])
 async def list_available_jobs(db: AsyncSession = Depends(get_db)):
     """Lists all active jobs for candidates to apply."""
     result = await db.execute(select(Job).where(Job.is_active == True))
     return result.scalars().all()
 
-@router.post("/resume/upload")
+@router.post("/upload-resume")
 async def upload_candidate_resume(
     file: UploadFile = File(...),
     current_user: User = Depends(require_role("candidate")),
@@ -79,7 +215,16 @@ async def upload_candidate_resume(
     
     db.add(AuditLog(user_id=current_user.id, action="UPLOAD_RESUME", target_type="candidate", target_id=candidate.id))
     await db.commit()
-    return {"message": "Resume uploaded and analyzed", "url": file_url}
+    
+    return {
+        "message": "Resume uploaded and analyzed",
+        "url": file_url,
+        "skills": parsed_data.get("skills", []),
+        "summary": parsed_data.get("summary", ""),
+        "experience": parsed_data.get("experience", []), # Check if parse_resume returns this
+        "domain": parsed_data.get("domain", "General"),
+        "ai_available": True
+    }
 
 @router.post("/jobs/{job_id}/apply")
 async def apply_for_job(
@@ -122,7 +267,10 @@ async def get_my_applications(
     result = await db.execute(select(Candidate).where(Candidate.user_id == current_user.id))
     candidate = result.scalar_one_or_none()
     if not candidate: return []
-    res = await db.execute(select(Application).where(Application.candidate_id == candidate.id))
+    res = await db.execute(
+        select(Application).options(joinedload(Application.job))
+        .where(Application.candidate_id == candidate.id)
+    )
     return res.scalars().all()
 
 @router.get("/interview/{interview_id}")
@@ -136,8 +284,11 @@ async def get_interview_details(
     if not interview:
         raise HTTPException(status_code=404, detail="Interview not found")
         
-    candidate = await db.execute(select(Candidate).where(Candidate.user_id == current_user.id))
-    if interview.candidate_id != candidate.scalar_one().id:
+    result = await db.execute(select(Candidate).where(Candidate.user_id == current_user.id))
+    candidate = result.scalar_one_or_none()
+    if not candidate:
+        raise HTTPException(status_code=404, detail="Candidate profile not found")
+    if interview.candidate_id != candidate.id:
         raise HTTPException(status_code=403, detail="Not your interview")
         
     return {

@@ -24,16 +24,13 @@ api.interceptors.request.use(config => {
 })
 
 api.interceptors.response.use(
-  response => {
-    const res = response.data;
-    // StandardResponse format extract
-    if (res && typeof res === 'object' && 'success' in res) {
-      if (res.success === false) {
-        return Promise.reject(res.message || 'API Error');
-      }
-      return res.data; // Return only the data payload
+  (response) => {
+    // Standard backend wrapper: {success: true, data: ..., message: ...}
+    if (response.data && response.data.success === true && response.data.data !== undefined) {
+      return response.data.data;
     }
-    return res;
+    // Handle cases where data is returned directly (e.g. login, list_users)
+    return response.data;
   },
   async error => {
     if (!error.response) {
@@ -42,10 +39,11 @@ api.interceptors.response.use(
     
     // Auth Refresh logic
     const originalRequest = error.config;
-    if (error.response.status === 401 && !originalRequest._retry) {
+    // Prevent infinite loop if refresh itself fails OR if this is already a retry
+    if (error.response.status === 401 && !originalRequest._retry && !originalRequest.url.includes('/auth/refresh')) {
       originalRequest._retry = true;
       try {
-        await axios.post('/api/auth/refresh'); // Use raw axios or specialized refresh
+        await api.post('/auth/refresh');
         return api(originalRequest);
       } catch (refreshError) {
         localStorage.removeItem('user')

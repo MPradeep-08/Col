@@ -1,11 +1,12 @@
 import React, { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { Link } from 'react-router-dom'
 import api from '../services/api'
 import Layout from '../components/Layout'
 import { 
   Briefcase, Plus, Search, Filter, 
   MapPin, DollarSign, Sparkles, Trash2, 
-  Edit3, Eye, MoreHorizontal, Calendar 
+  Edit3, Eye, MoreHorizontal, Calendar, Share2 
 } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { format } from 'date-fns'
@@ -37,7 +38,7 @@ export default function AdminJobs() {
     mutationFn: async (data) => api.post('/admin/jobs', data),
     onSuccess: () => {
       queryClient.invalidateQueries(['admin-jobs'])
-      toast.success('Job posted successfully')
+      toast.success('Job posting has been published and is now visible to candidates.')
       setIsModalOpen(false)
       resetForm()
     }
@@ -47,7 +48,7 @@ export default function AdminJobs() {
     mutationFn: async ({ id, data }) => api.put(`/admin/jobs/${id}`, data),
     onSuccess: () => {
       queryClient.invalidateQueries(['admin-jobs'])
-      toast.success('Job updated')
+      toast.success('Job posting has been updated with your changes.')
       setIsModalOpen(false)
       resetForm()
     }
@@ -57,12 +58,12 @@ export default function AdminJobs() {
     mutationFn: async (id) => api.delete(`/admin/jobs/${id}`),
     onSuccess: () => {
       queryClient.invalidateQueries(['admin-jobs'])
-      toast.success('Job deleted')
+      toast.success('Job posting has been removed.')
     }
   })
 
   const handleAiGenerate = async () => {
-    if (!formData.title) return toast.error('Please enter a job title first')
+    if (!formData.title) return toast.error('Please enter a job title before generating a description.')
     setIsGenerating(true)
     try {
       const res = await api.post('/chatbot/message', { 
@@ -73,13 +74,13 @@ export default function AdminJobs() {
         const cleaned = res.response.match(/\{.*\}/s)[0]
         const parsed = JSON.parse(cleaned)
         setFormData(prev => ({ ...prev, ...parsed }))
-        toast.success('AI suggestions generated!')
+        toast.success('AI has generated a job description based on your title. Review and edit as needed.')
       } catch (e) {
         setFormData(prev => ({ ...prev, description: res.response }))
-        toast.success('Description generated!')
+        toast.success('A job description has been created. You can now review and customize it.')
       }
     } catch (err) {
-      toast.error('AI generation failed')
+      toast.error('We could not generate a description at this time. Please try again or write your own.')
     } finally {
       setIsGenerating(false)
     }
@@ -131,7 +132,12 @@ export default function AdminJobs() {
                     <Edit3 size={18} />
                   </button>
                   <button 
-                    onClick={() => { if(confirm('Delete job?')) deleteMutation.mutate(job.id) }}
+                    onClick={() => { 
+                      console.log('Attempting to delete job:', job.id);
+                      if(window.confirm(`Delete the job posting for "${job.title}"? This will remove it from the careers page and archive all applications. This action cannot be undone.`)) {
+                        deleteMutation.mutate(job.id)
+                      }
+                    }}
                     className="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-all"
                   >
                     <Trash2 size={18} />
@@ -159,9 +165,13 @@ export default function AdminJobs() {
                 }`}>
                   {job.is_active ? 'Active' : 'Closed'}
                 </span>
-                <button className="text-blue-600 hover:text-blue-700 text-sm font-bold flex items-center gap-1">
-                  View Applicants <Eye size={16} />
-                </button>
+                <Link 
+                  to={`/hr/job/${job.id}/applications`}
+                  className="text-blue-600 hover:text-blue-700 text-sm font-black flex items-center gap-2 group/btn"
+                >
+                  Analyze Applicants 
+                  <Eye size={16} className="group-hover/btn:translate-x-1 transition-transform" />
+                </Link>
               </div>
             </div>
           ))}

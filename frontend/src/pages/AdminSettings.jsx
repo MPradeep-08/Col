@@ -1,145 +1,139 @@
 import React, { useState, useEffect } from 'react'
 import Layout from '../components/Layout'
 import api from '../services/api'
+import { 
+  Settings, Database, ShieldCheck, 
+  Server, Globe, Cpu, RefreshCw, 
+  Key, FileText, Activity
+} from 'lucide-react'
 
 export default function AdminSettings() {
-  const [health, setHealth] = useState({ version: '1.0.0', status: 'Healthy', db_connected: true })
+  const [health, setHealth] = useState({ version: '1.0.0', status: 'Healthy', database: 'connected' })
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
     api.get('/health')
-      .then(res => setHealth(res.data))
+      .then(res => setHealth(res))
       .catch(err => console.error(err))
       .finally(() => setLoading(false))
-    document.title = "Settings | Admin | HR Platform"
+    document.title = "System Settings | Admin"
   }, [])
-
-  const navLinks = [
-    { to: '/admin/dashboard', label: 'Dashboard', icon: '⊞' },
-    { to: '/admin/users', label: 'User Management', icon: '👥' },
-    { to: '/admin/jobs', label: 'Job Postings', icon: '💼' },
-    { to: '/hr/candidates', label: 'Candidates', icon: '👤' },
-    { to: '/hr/interviews', label: 'Interviews', icon: '📅' },
-    { to: '/hr/reports', label: 'Reports', icon: '📊' },
-    { to: '/audit', label: 'Audit Logs', icon: '📋' },
-    { to: '/admin/settings', label: 'Settings', icon: '⚙️' },
-  ]
 
   const copyToClipboard = (text) => {
     navigator.clipboard.writeText(text)
-    alert('Copied to clipboard!')
+    alert('System property copied to clipboard!')
   }
 
   return (
-    <Layout title="System Settings" navLinks={navLinks}>
-      <div style={{ maxWidth: '900px' }}>
-        <h2 style={{ fontSize: '20px', fontWeight: '700', color: '#0F172A', marginBottom: '32px' }}>System Settings</h2>
+    <Layout>
+      <div className="max-w-5xl space-y-8">
+        <header>
+          <h1 className="text-2xl font-bold text-slate-900 flex items-center gap-3">
+            <Settings className="text-blue-600" size={28} />
+            System Control Center
+          </h1>
+          <p className="text-slate-500 font-medium">Global platform configuration and infrastructure monitoring.</p>
+        </header>
 
-        {/* Section 1: Platform Info */}
-        <div style={{ background: 'white', border: '1px solid #E2E8F0', borderRadius: '12px', padding: '32px', marginBottom: '32px' }}>
-          <h3 style={{ fontSize: '16px', fontWeight: '700', color: '#0F172A', marginBottom: '24px', borderBottom: '1px solid #F1F5F9', paddingBottom: '12px' }}>Platform Info</h3>
-          <dl style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '24px' }}>
-            <div>
-              <dt style={{ fontSize: '12px', fontWeight: '700', color: '#64748B', textTransform: 'uppercase', marginBottom: '4px' }}>Platform Name</dt>
-              <dd style={{ fontSize: '15px', fontWeight: '600', color: '#0F172A', margin: 0 }}>AI HR Recruitment Platform</dd>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+          {/* Section 1: Platform Info */}
+          <div className="bg-white p-8 rounded-3xl border border-slate-200 shadow-sm space-y-6">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-4">
+               <h3 className="text-lg font-bold text-slate-900 flex items-center gap-2">
+                 <Server size={20} className="text-slate-400" /> Platform Infrastructure
+               </h3>
+               <span className="bg-emerald-50 text-emerald-600 text-[10px] font-bold px-2 py-1 rounded-md uppercase tracking-wider">Live</span>
             </div>
-            <div>
-              <dt style={{ fontSize: '12px', fontWeight: '700', color: '#64748B', textTransform: 'uppercase', marginBottom: '4px' }}>Version</dt>
-              <dd style={{ fontSize: '15px', fontWeight: '600', color: '#0F172A', margin: 0 }}>{health.version}</dd>
-            </div>
-            <div>
-              <dt style={{ fontSize: '12px', fontWeight: '700', color: '#64748B', textTransform: 'uppercase', marginBottom: '4px' }}>Environment</dt>
-              <dd style={{ fontSize: '15px', fontWeight: '600', color: '#059669', margin: 0 }}>Development</dd>
-            </div>
-            <div>
-              <dt style={{ fontSize: '12px', fontWeight: '700', color: '#64748B', textTransform: 'uppercase', marginBottom: '4px' }}>Database Status</dt>
-              <dd style={{ fontSize: '15px', fontWeight: '600', color: health.db_connected ? '#059669' : '#DC2626', margin: 0 }}>
-                {health.db_connected ? 'Connected' : 'Disconnected'}
-              </dd>
-            </div>
-          </dl>
-        </div>
-
-        {/* Section 2: Security Settings */}
-        <div style={{ background: 'white', border: '1px solid #E2E8F0', borderRadius: '12px', padding: '32px', marginBottom: '32px' }}>
-          <h3 style={{ fontSize: '16px', fontWeight: '700', color: '#0F172A', marginBottom: '24px', borderBottom: '1px solid #F1F5F9', paddingBottom: '12px' }}>Security Settings</h3>
-          <dl style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '24px' }}>
-            <div>
-              <dt style={{ fontSize: '12px', fontWeight: '700', color: '#64748B', textTransform: 'uppercase', marginBottom: '4px' }}>JWT Expiry</dt>
-              <dd style={{ fontSize: '14px', color: '#0F172A', margin: 0 }}>15 minutes</dd>
-            </div>
-            <div>
-              <dt style={{ fontSize: '12px', fontWeight: '700', color: '#64748B', textTransform: 'uppercase', marginBottom: '4px' }}>Refresh Token</dt>
-              <dd style={{ fontSize: '14px', color: '#0F172A', margin: 0 }}>7 days</dd>
-            </div>
-            <div>
-              <dt style={{ fontSize: '12px', fontWeight: '700', color: '#64748B', textTransform: 'uppercase', marginBottom: '4px' }}>MFA Status</dt>
-              <dd style={{ fontSize: '14px', color: '#0F172A', margin: 0 }}>Available for Admin/HR roles</dd>
-            </div>
-            <div>
-              <dt style={{ fontSize: '12px', fontWeight: '700', color: '#64748B', textTransform: 'uppercase', marginBottom: '4px' }}>Password Policy</dt>
-              <dd style={{ fontSize: '14px', color: '#0F172A', margin: 0 }}>Min 8 characters</dd>
-            </div>
-          </dl>
-        </div>
-
-        {/* Section 3: Test Accounts */}
-        <div style={{ background: 'white', border: '1px solid #E2E8F0', borderRadius: '12px', overflow: 'hidden', marginBottom: '32px' }}>
-          <div style={{ padding: '24px', borderBottom: '1px solid #F1F5F9' }}>
-            <h3 style={{ fontSize: '16px', fontWeight: '700', color: '#0F172A', margin: 0 }}>Test Accounts (Development)</h3>
-          </div>
-          <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
-            <thead style={{ background: '#F8FAFC' }}>
-              <tr>
-                <th style={{ padding: '12px 24px', fontSize: '11px', fontWeight: '700', color: '#64748B', textTransform: 'uppercase' }}>Role</th>
-                <th style={{ padding: '12px 24px', fontSize: '11px', fontWeight: '700', color: '#64748B', textTransform: 'uppercase' }}>Email</th>
-                <th style={{ padding: '12px 24px', fontSize: '11px', fontWeight: '700', color: '#64748B', textTransform: 'uppercase' }}>Password</th>
-                <th style={{ padding: '12px 24px', fontSize: '11px', fontWeight: '700', color: '#64748B', textTransform: 'uppercase' }}>Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {[
-                { role: 'admin', email: 'admin@hr.com', pass: 'Admin123!', status: 'Active' },
-                { role: 'hr', email: 'hr@company.com', pass: 'password123', status: 'Active' },
-                { role: 'candidate', email: 'john@example.com', pass: 'password123', status: 'Active' },
-                { role: 'employee', email: 'jane@company.com', pass: 'password123', status: 'Active' }
-              ].map((acc) => (
-                <tr key={acc.role} style={{ borderBottom: '1px solid #F1F5F9' }}>
-                  <td style={{ padding: '16px 24px', fontSize: '13px', fontWeight: '700', color: '#0F172A', textTransform: 'capitalize' }}>{acc.role}</td>
-                  <td style={{ padding: '16px 24px', fontSize: '13px', color: '#64748B' }}>{acc.email}</td>
-                  <td style={{ padding: '16px 24px', fontSize: '13px', color: '#64748B' }}><code>{acc.pass}</code></td>
-                  <td style={{ padding: '16px 24px' }}>
-                    <span style={{ padding: '2px 8px', background: '#DCFCE7', color: '#15803D', borderRadius: '12px', fontSize: '11px', fontWeight: '700' }}>{acc.status}</span>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-
-        {/* Section 4: API Information */}
-        <div style={{ background: 'white', border: '1px solid #E2E8F0', borderRadius: '12px', padding: '32px' }}>
-          <h3 style={{ fontSize: '16px', fontWeight: '700', color: '#0F172A', marginBottom: '24px', borderBottom: '1px solid #F1F5F9', paddingBottom: '12px' }}>API Information</h3>
-          <div style={{ display: 'grid', gap: '20px' }}>
-            {[
-              { label: 'API Base URL', value: 'http://localhost:8001/api' },
-              { label: 'Docs URL', value: 'http://localhost:8001/api/docs' },
-              { label: 'Health Endpoint', value: 'http://localhost:8001/api/health' }
-            ].map((api) => (
-              <div key={api.label} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <div>
-                  <div style={{ fontSize: '12px', fontWeight: '700', color: '#64748B', textTransform: 'uppercase', marginBottom: '4px' }}>{api.label}</div>
-                  <div style={{ fontSize: '14px', color: '#0F172A' }}>{api.value}</div>
-                </div>
-                <button 
-                  onClick={() => copyToClipboard(api.value)}
-                  style={{ padding: '6px 12px', background: '#F1F5F9', border: 'none', borderRadius: '6px', fontSize: '12px', fontWeight: '600', color: '#1E40AF', cursor: 'pointer' }}
-                >Copy</button>
+            
+            <div className="grid grid-cols-2 gap-6">
+              <div>
+                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">Architecture</p>
+                <p className="text-sm font-bold text-slate-700">AI-Hybrid Modular</p>
               </div>
-            ))}
+              <div>
+                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">Version</p>
+                <p className="text-sm font-bold text-slate-700">{health.version || '1.0.0-PROD'}</p>
+              </div>
+              <div>
+                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">Environment</p>
+                <p className="text-sm font-bold text-blue-600">Development Alpha</p>
+              </div>
+              <div>
+                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">DB Connection</p>
+                <div className="flex items-center gap-1.5">
+                   <div className={`w-2 h-2 rounded-full ${health.database === 'connected' ? 'bg-emerald-500 animate-pulse' : 'bg-red-500'}`}></div>
+                   <p className="text-sm font-bold text-slate-700">{health.database === 'connected' ? 'Established' : 'Disconnected'}</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Section 2: Security Policy */}
+          <div className="bg-white p-8 rounded-3xl border border-slate-200 shadow-sm space-y-6">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-4">
+               <h3 className="text-lg font-bold text-slate-900 flex items-center gap-2">
+                 <ShieldCheck size={20} className="text-slate-400" /> Security Protocol
+               </h3>
+               <Key size={18} className="text-slate-300" />
+            </div>
+            
+            <div className="grid grid-cols-2 gap-6">
+              <div>
+                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">Token TTL</p>
+                <p className="text-sm font-bold text-slate-700">15 Minutes</p>
+              </div>
+              <div>
+                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">MFA Status</p>
+                <p className="text-sm font-bold text-emerald-600">Available (HR/Admin)</p>
+              </div>
+              <div>
+                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">Audit Level</p>
+                <p className="text-sm font-bold text-slate-700">Full Traceability</p>
+              </div>
+              <div>
+                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">Session Lock</p>
+                <p className="text-sm font-bold text-slate-700">7 Days Idle</p>
+              </div>
+            </div>
+          </div>
+
+          {/* Section 3: API Integration */}
+          <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden md:col-span-2">
+             <div className="p-6 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+                <h3 className="text-lg font-bold text-slate-900 flex items-center gap-2">
+                  <Globe size={20} className="text-slate-400" /> API Gateway Information
+                </h3>
+                <button className="text-[10px] font-bold text-blue-600 hover:text-blue-700 flex items-center gap-1">
+                   <RefreshCw size={12} /> Sync Endpoints
+                </button>
+             </div>
+             <div className="divide-y divide-slate-100">
+                {[
+                  { label: 'Primary API Gateway', value: 'http://localhost:8000/api', icon: <Cpu size={16} /> },
+                  { label: 'Documentation Portal', value: 'http://localhost:8000/docs', icon: <FileText size={16} /> },
+                  { label: 'Health Monitoring', value: 'http://localhost:8000/api/health', icon: <Activity size={16} /> }
+                ].map((item) => (
+                  <div key={item.label} className="p-6 flex items-center justify-between group hover:bg-slate-50/50 transition-all">
+                    <div className="flex items-center gap-4">
+                       <div className="p-2 bg-slate-100 text-slate-400 rounded-lg group-hover:text-blue-600 transition-colors">{item.icon}</div>
+                       <div>
+                          <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{item.label}</p>
+                          <p className="text-sm font-bold text-slate-700 font-mono mt-0.5">{item.value}</p>
+                       </div>
+                    </div>
+                    <button 
+                      onClick={() => copyToClipboard(item.value)}
+                      className="px-4 py-2 bg-white border border-slate-200 text-slate-600 text-xs font-bold rounded-xl hover:border-blue-500 hover:text-blue-600 transition-all"
+                    >
+                      Copy URI
+                    </button>
+                  </div>
+                ))}
+             </div>
           </div>
         </div>
       </div>
     </Layout>
   )
 }
+

@@ -4,34 +4,38 @@ import { useAuth } from '../context/AuthContext'
 import { 
   LayoutDashboard, Users, Briefcase, BarChart3, FileText, 
   UserCircle, LogOut, MessageSquare, Calendar, ClipboardList,
-  CreditCard, PlaneTakeoff, ShieldAlert, Search
+  CreditCard, PlaneTakeoff, ShieldAlert, Search, Share2, Sparkles
 } from 'lucide-react'
 import Chatbot from './ChatbotWidget'
 import { Toaster } from 'react-hot-toast'
 
 const ROLE_LINKS = {
   admin: [
-    { label: 'Dashboard', to: '/admin', icon: <LayoutDashboard size={20} /> },
+    { label: 'Dashboard', to: '/admin/dashboard', icon: <LayoutDashboard size={20} /> },
     { label: 'User Management', to: '/admin/users', icon: <Users size={20} /> },
     { label: 'Job Management', to: '/admin/jobs', icon: <Briefcase size={20} /> },
     { label: 'Analytics', to: '/admin/analytics', icon: <BarChart3 size={20} /> },
-    { label: 'Audit Logs', to: '/admin/audit-logs', icon: <ShieldAlert size={20} /> },
+    { label: 'Audit Logs', to: '/audit', icon: <ShieldAlert size={20} /> },
   ],
   hr: [
-    { label: 'HR Dashboard', to: '/hr', icon: <LayoutDashboard size={20} /> },
+    { label: 'HR Dashboard', to: '/hr/dashboard', icon: <LayoutDashboard size={20} /> },
     { label: 'Candidates', to: '/hr/candidates', icon: <Users size={20} /> },
     { label: 'Hiring Reports', to: '/hr/reports', icon: <FileText size={20} /> },
-    { label: 'Job Postings', to: '/admin/jobs', icon: <Briefcase size={20} /> }, // HR also manages jobs
+    { label: 'Job Postings', to: '/admin/jobs', icon: <Briefcase size={20} /> },
   ],
   candidate: [
-    { label: 'My Dashboard', to: '/candidate', icon: <LayoutDashboard size={20} /> },
-    { label: 'Browse Jobs', to: '/jobs', icon: <Search size={20} /> },
+    { label: 'My Dashboard', to: '/candidate/dashboard', icon: <LayoutDashboard size={20} /> },
+    { label: 'My Profile', to: '/candidate/profile', icon: <UserCircle size={20} /> },
+    { label: 'Resume & AI', to: '/candidate/resume', icon: <Sparkles size={20} /> },
+    { label: 'Browse Jobs', to: '/candidate/jobs', icon: <Search size={20} /> },
     { label: 'My Applications', to: '/candidate/applications', icon: <ClipboardList size={20} /> },
+    { label: 'Interviews', to: '/candidate/interviews', icon: <Calendar size={20} /> },
   ],
   employee: [
-    { label: 'Employee Hub', to: '/employee', icon: <LayoutDashboard size={20} /> },
+    { label: 'Employee Hub', to: '/employee/dashboard', icon: <LayoutDashboard size={20} /> },
     { label: 'My Payslips', to: '/employee/payslip', icon: <CreditCard size={20} /> },
     { label: 'Leave Requests', to: '/employee/leave', icon: <PlaneTakeoff size={20} /> },
+    { label: 'Org Blueprint', to: '/employee/org', icon: <Share2 size={20} /> },
   ]
 }
 
@@ -114,6 +118,7 @@ export default function Layout({ children }) {
             <button 
               onClick={() => setSidebarOpen(!isSidebarOpen)}
               className="p-2.5 hover:bg-slate-100 rounded-xl text-slate-400 transition-colors"
+              aria-label={isSidebarOpen ? "Collapse sidebar" : "Expand sidebar"}
             >
               <LayoutDashboard size={20} />
             </button>
@@ -149,7 +154,12 @@ export default function Layout({ children }) {
                   <p className="text-[10px] text-slate-500 leading-tight uppercase font-black tracking-widest">{user?.role}</p>
                 </div>
               </div>
-              <div className="w-12 h-12 bg-gradient-to-br from-blue-50 to-indigo-50 text-blue-600 rounded-2xl flex items-center justify-center font-black text-lg border border-blue-100 shadow-sm transition-transform hover:scale-105 cursor-pointer">
+              <div 
+                className="w-12 h-12 bg-gradient-to-br from-blue-50 to-indigo-50 text-blue-600 rounded-2xl flex items-center justify-center font-black text-lg border border-blue-100 shadow-sm transition-transform hover:scale-105 cursor-pointer"
+                aria-label={`User profile: ${user?.full_name}`}
+                role="button"
+                tabIndex={0}
+              >
                 {user?.full_name?.charAt(0)}
               </div>
             </div>

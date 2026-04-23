@@ -29,7 +29,7 @@ async def seed():
         hr = User(
             full_name="Sarah HR", 
             email="hr@company.com", 
-            hashed_password=get_password_hash("password123"), 
+            hashed_password=await get_password_hash("password123"), 
             role="hr", 
             is_active=True
         )
@@ -39,7 +39,7 @@ async def seed():
         cand_user = User(
             full_name="John Doe", 
             email="john@example.com", 
-            hashed_password=get_password_hash("password123"), 
+            hashed_password=await get_password_hash("password123"), 
             role="candidate", 
             is_active=True
         )
@@ -49,7 +49,7 @@ async def seed():
         emp_user = User(
             full_name="Jane Smith", 
             email="jane@company.com", 
-            hashed_password=get_password_hash("password123"), 
+            hashed_password=await get_password_hash("password123"), 
             role="employee", 
             is_active=True
         )
@@ -95,8 +95,7 @@ async def seed():
             department="Engineering", 
             position="Software Engineer", 
             hire_date=date(2024, 1, 15), 
-            salary=75000, 
-            status="active"
+            salary=75000
         ) 
         db.add(employee) 
 

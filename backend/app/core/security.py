@@ -5,6 +5,7 @@ from passlib.context import CryptContext
 from fastapi import Depends, HTTPException, status, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
+import asyncio
 from app.config import settings
 from app.database import get_db
 from app.models import User
@@ -15,22 +16,27 @@ logger = logging.getLogger(__name__)
 # Passlib/Bcrypt 4.0 compatibility hack
 try:
     import passlib.handlers.bcrypt
+    import bcrypt
+    if not hasattr(bcrypt, "__about__"):
+        class MockAbout:
+            __version__ = getattr(bcrypt, "__version__", "4.0.0")
+        bcrypt.__about__ = MockAbout()
     passlib.handlers.bcrypt._BcryptCommon._finalize_backend_mixin = classmethod(lambda cls, name, dryrun: True)
 except Exception:
     pass
 
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
-def verify_password(plain_password: str, hashed_password: str) -> bool:
-    """Verifies a plain password against a hashed one."""
+async def verify_password(plain_password: str, hashed_password: str) -> bool:
+    """Verifies a plain password against a hashed one async."""
     try:
-        return pwd_context.verify(plain_password, hashed_password)
+        return await asyncio.to_thread(pwd_context.verify, plain_password, hashed_password)
     except Exception:
         return False
 
-def get_password_hash(password: str) -> str:
-    """Hashes a password for storage."""
-    return pwd_context.hash(password)
+async def get_password_hash(password: str) -> str:
+    """Hashes a password for storage async."""
+    return await asyncio.to_thread(pwd_context.hash, password)
 
 def create_access_token(data: dict, expires_delta: Optional[timedelta] = None) -> str:
     """Creates a JWT access token."""

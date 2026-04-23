@@ -1,3 +1,6 @@
+import { Link } from 'react-router-dom'
+import { useQuery } from '@tanstack/react-query'
+import { useAuth } from '../context/AuthContext'
 import api from '../services/api'
 import Layout from '../components/Layout'
 import { 
@@ -21,6 +24,7 @@ const StatusBadge = ({ status }) => {
 }
 
 export default function MyInterviews() {
+  const { user } = useAuth()
   const { data: interviews, isLoading } = useQuery({
     queryKey: ['my-interviews-full'],
     queryFn: async () => api.get('/candidate/my-interviews')
@@ -79,18 +83,25 @@ export default function MyInterviews() {
                         <td className="px-8 py-6">
                            <div className="space-y-1">
                               <p className="text-sm font-bold text-slate-900">{int.scheduled_at ? format(new Date(int.scheduled_at), 'MMMM dd, yyyy') : 'April 20, 2024'}</p>
-                              <p className="text-xs text-slate-500 font-medium flex items-center gap-1 uppercase tracking-wider">
-                                 <Clock size={12} /> {int.scheduled_at ? format(new Date(int.scheduled_at), 'HH:mm') : '14:30'} 
-                              </p>
                            </div>
                         </td>
                         <td className="px-8 py-6 text-center">
                            <StatusBadge status={int.status || 'scheduled'} />
                         </td>
                         <td className="px-8 py-6 text-right">
-                           <button className="p-2.5 bg-blue-600 text-white rounded-xl font-bold hover:bg-blue-500 transition-all shadow-lg shadow-blue-600/20">
-                              <ExternalLink size={18} />
-                           </button>
+                           {int.id ? (
+                             <Link 
+                               to={`/interview/${user?.candidate_id || user?.id}`}
+                               className="p-2.5 bg-blue-600 text-white rounded-xl font-bold hover:bg-blue-500 transition-all shadow-lg shadow-blue-600/20 inline-block"
+                               title="Join Interview"
+                             >
+                                <ExternalLink size={18} />
+                             </Link>
+                           ) : (
+                             <button className="p-2.5 bg-slate-100 text-slate-400 rounded-xl font-bold cursor-not-allowed">
+                                <ExternalLink size={18} />
+                             </button>
+                           )}
                         </td>
                       </tr>
                     ))}
