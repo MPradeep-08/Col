@@ -110,8 +110,10 @@ class ApplicationResponse(BaseModel):
     id: int
     status: str
     applied_at: datetime
-    candidate: Optional[CandidateResponse]
-    job: Optional[JobResponse]
+    job_id: Optional[int] = None
+    job_title: Optional[str] = None
+    score: Optional[float] = None
+    
     class Config:
         from_attributes = True
 

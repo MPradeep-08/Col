@@ -126,6 +126,8 @@ export default function CandidateProfile() {
                         <User className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
                         <input 
                           type="text" 
+                          name="full_name"
+                          data-testid="profile-name-input"
                           required
                           className="w-full pl-12 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-2xl focus:ring-2 focus:ring-blue-500 outline-none transition-all font-medium text-slate-700"
                           value={form.full_name}
@@ -141,6 +143,8 @@ export default function CandidateProfile() {
                         <Mail className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
                         <input 
                           type="email" 
+                          name="email"
+                          data-testid="profile-email-input"
                           required
                           className="w-full pl-12 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-2xl focus:ring-2 focus:ring-blue-500 outline-none transition-all font-medium text-slate-700"
                           value={form.email}
@@ -156,6 +160,8 @@ export default function CandidateProfile() {
                         <Phone className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
                         <input 
                           type="text" 
+                          name="phone"
+                          data-testid="profile-phone-input"
                           className="w-full pl-12 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-2xl focus:ring-2 focus:ring-blue-500 outline-none transition-all font-medium text-slate-700"
                           value={form.phone}
                           onChange={e => setForm({...form, phone: e.target.value})}
@@ -175,6 +181,7 @@ export default function CandidateProfile() {
                     <button 
                       type="submit" 
                       disabled={saving}
+                      data-testid="profile-update-button"
                       className="flex items-center gap-2 px-8 py-3 bg-blue-600 text-white rounded-2xl font-bold hover:bg-blue-500 transition-all shadow-lg shadow-blue-600/20 disabled:opacity-70"
                     >
                       {saving ? <Loader2 className="animate-spin" size={20} /> : <Save size={18} />}

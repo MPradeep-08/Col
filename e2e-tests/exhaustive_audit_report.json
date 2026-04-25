@@ -1,0 +1,279 @@
+{
+  "timestamp": "2026-04-23T20:08:25.570094",
+  "statistics": {
+    "total_elements": 16,
+    "tested_elements": 16,
+    "total_tests": 30,
+    "passed": 25,
+    "failed": 5,
+    "coverage_pct": 100.0,
+    "api_endpoints": [
+      "http://localhost:5173/api/auth/me",
+      "http://localhost:5173/api/auth/login"
+    ],
+    "console_errors": 56,
+    "workflows": [
+      "Valid login flow: fail",
+      "Invalid password: pass",
+      "Invalid email format: pass",
+      "Empty credentials: pass"
+    ],
+    "untested": [
+      "admin dashboard (auth failed)",
+      "hr dashboard (auth failed)",
+      "candidate dashboard (auth failed)",
+      "employee dashboard (auth failed)"
+    ]
+  },
+  "test_details": [
+    {
+      "category": "input",
+      "element": "email",
+      "action": "type and verify",
+      "status": "pass",
+      "details": {},
+      "duration_ms": 0.0
+    },
+    {
+      "category": "input",
+      "element": "password",
+      "action": "type",
+      "status": "pass",
+      "details": {},
+      "duration_ms": 0.0
+    },
+    {
+      "category": "input",
+      "element": "remember checkbox",
+      "action": "check/uncheck",
+      "status": "pass",
+      "details": {},
+      "duration_ms": 0.0
+    },
+    {
+      "category": "button",
+      "element": "submit (Secure Sign In)",
+      "action": "visibility/enabled",
+      "status": "pass",
+      "details": {},
+      "duration_ms": 0.0
+    },
+    {
+      "category": "link",
+      "element": "register (Request account)",
+      "action": "find",
+      "status": "pass",
+      "details": {},
+      "duration_ms": 0.0
+    },
+    {
+      "category": "link",
+      "element": "forgot-password (Restore access)",
+      "action": "find",
+      "status": "pass",
+      "details": {},
+      "duration_ms": 0.0
+    },
+    {
+      "category": "link",
+      "element": "register click",
+      "action": "navigation",
+      "status": "pass",
+      "details": {},
+      "duration_ms": 0.0
+    },
+    {
+      "category": "input",
+      "element": "input_0 (text)",
+      "action": "fill",
+      "status": "pass",
+      "details": {},
+      "duration_ms": 0.0
+    },
+    {
+      "category": "input",
+      "element": "input_1 (email)",
+      "action": "fill",
+      "status": "pass",
+      "details": {},
+      "duration_ms": 0.0
+    },
+    {
+      "category": "input",
+      "element": "input_2 (password)",
+      "action": "fill",
+      "status": "pass",
+      "details": {},
+      "duration_ms": 0.0
+    },
+    {
+      "category": "input",
+      "element": "input_3 (password)",
+      "action": "fill",
+      "status": "pass",
+      "details": {},
+      "duration_ms": 0.0
+    },
+    {
+      "category": "input",
+      "element": "input_4 (checkbox)",
+      "action": "fill",
+      "status": "pass",
+      "details": {},
+      "duration_ms": 0.0
+    },
+    {
+      "category": "button",
+      "element": "submit (Finalize Registratio)",
+      "action": "find",
+      "status": "pass",
+      "details": {},
+      "duration_ms": 0.0
+    },
+    {
+      "category": "link",
+      "element": "back to login",
+      "action": "navigation",
+      "status": "pass",
+      "details": {},
+      "duration_ms": 0.0
+    },
+    {
+      "category": "input",
+      "element": "email",
+      "action": "fill",
+      "status": "pass",
+      "details": {},
+      "duration_ms": 0.0
+    },
+    {
+      "category": "button",
+      "element": "submit",
+      "action": "find",
+      "status": "pass",
+      "details": {},
+      "duration_ms": 0.0
+    },
+    {
+      "category": "workflow",
+      "element": "Valid login flow",
+      "action": "execute",
+      "status": "fail",
+      "details": {
+        "result": "stayed on login"
+      },
+      "duration_ms": 0.0
+    },
+    {
+      "category": "workflow",
+      "element": "Invalid password",
+      "action": "execute",
+      "status": "pass",
+      "details": {
+        "result": "stayed on login"
+      },
+      "duration_ms": 0.0
+    },
+    {
+      "category": "workflow",
+      "element": "Invalid email format",
+      "action": "execute",
+      "status": "pass",
+      "details": {
+        "result": "stayed on login"
+      },
+      "duration_ms": 0.0
+    },
+    {
+      "category": "workflow",
+      "element": "Empty credentials",
+      "action": "execute",
+      "status": "pass",
+      "details": {
+        "result": "stayed on login"
+      },
+      "duration_ms": 0.0
+    },
+    {
+      "category": "interactive",
+      "element": "button: Secure Sign In",
+      "action": "discover",
+      "status": "pass",
+      "details": {},
+      "duration_ms": 0.0
+    },
+    {
+      "category": "interactive",
+      "element": "a: Restore access",
+      "action": "discover",
+      "status": "pass",
+      "details": {},
+      "duration_ms": 0.0
+    },
+    {
+      "category": "form_validation",
+      "element": "Empty form submit",
+      "action": "submit",
+      "status": "fail: ElementHandle.click: Timeout 30000ms exceeded.\nCall log:\n  - attempting click action\n    2 \u00d7 waiting for element to be visible, enabled and stable\n      - element is not enabled\n    - retrying click action\n    - waiting 20ms\n    2 \u00d7 waiting for element to be visible, enabled and stable\n      - element is not enabled\n    - retrying click action\n      - waiting 100ms\n    57 \u00d7 waiting for element to be visible, enabled and stable\n       - element is not enabled\n     - retrying click action\n       - waiting 500ms\n",
+      "details": {},
+      "duration_ms": 0.0
+    },
+    {
+      "category": "form_validation",
+      "element": "Invalid email",
+      "action": "submit",
+      "status": "fail: ElementHandle.click: Timeout 30000ms exceeded.\nCall log:\n  - attempting click action\n    2 \u00d7 waiting for element to be visible, enabled and stable\n      - element is not enabled\n    - retrying click action\n    - waiting 20ms\n    2 \u00d7 waiting for element to be visible, enabled and stable\n      - element is not enabled\n    - retrying click action\n      - waiting 100ms\n    56 \u00d7 waiting for element to be visible, enabled and stable\n       - element is not enabled\n     - retrying click action\n       - waiting 500ms\n",
+      "details": {},
+      "duration_ms": 0.0
+    },
+    {
+      "category": "form_validation",
+      "element": "Weak password",
+      "action": "submit",
+      "status": "fail: ElementHandle.click: Timeout 30000ms exceeded.\nCall log:\n  - attempting click action\n    2 \u00d7 waiting for element to be visible, enabled and stable\n      - element is not enabled\n    - retrying click action\n    - waiting 20ms\n    2 \u00d7 waiting for element to be visible, enabled and stable\n      - element is not enabled\n    - retrying click action\n      - waiting 100ms\n    57 \u00d7 waiting for element to be visible, enabled and stable\n       - element is not enabled\n     - retrying click action\n       - waiting 500ms\n",
+      "details": {},
+      "duration_ms": 0.0
+    },
+    {
+      "category": "form_validation",
+      "element": "Valid data",
+      "action": "submit",
+      "status": "fail: ElementHandle.click: Timeout 30000ms exceeded.\nCall log:\n  - attempting click action\n    2 \u00d7 waiting for element to be visible, enabled and stable\n      - element is not enabled\n    - retrying click action\n    - waiting 20ms\n    2 \u00d7 waiting for element to be visible, enabled and stable\n      - element is not enabled\n    - retrying click action\n      - waiting 100ms\n    57 \u00d7 waiting for element to be visible, enabled and stable\n       - element is not enabled\n     - retrying click action\n       - waiting 500ms\n",
+      "details": {},
+      "duration_ms": 0.0
+    },
+    {
+      "category": "edge_case",
+      "element": "refresh during form fill",
+      "action": "test",
+      "status": "pass",
+      "details": {},
+      "duration_ms": 0.0
+    },
+    {
+      "category": "edge_case",
+      "element": "rapid navigation",
+      "action": "test",
+      "status": "pass",
+      "details": {},
+      "duration_ms": 0.0
+    },
+    {
+      "category": "edge_case",
+      "element": "browser back button",
+      "action": "test",
+      "status": "pass",
+      "details": {},
+      "duration_ms": 0.0
+    },
+    {
+      "category": "edge_case",
+      "element": "responsive resize",
+      "action": "test",
+      "status": "pass",
+      "details": {},
+      "duration_ms": 0.0
+    }
+  ],
+  "verdict": "PARTIAL"
+}

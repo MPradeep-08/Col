@@ -7,6 +7,7 @@ import {
   CreditCard, PlaneTakeoff, ShieldAlert, Search, Share2, Sparkles
 } from 'lucide-react'
 import Chatbot from './ChatbotWidget'
+import NotificationBell from './NotificationBell'
 import { Toaster } from 'react-hot-toast'
 
 const ROLE_LINKS = {
@@ -101,7 +102,11 @@ export default function Layout({ children }) {
 
         <div className="p-4 border-t border-white/5 relative z-10">
           <button 
-            onClick={logout}
+            onClick={() => {
+              logout()
+              navigate('/login')
+            }}
+            data-testid="logout-button"
             className="w-full flex items-center gap-3 p-4 rounded-2xl text-slate-400 hover:bg-red-500/10 hover:text-red-400 transition-all font-bold text-sm"
           >
             <LogOut size={20} />
@@ -145,6 +150,8 @@ export default function Layout({ children }) {
                <Search size={16} />
                <input type="text" placeholder="Intelligence search..." className="bg-transparent border-none outline-none text-xs font-bold w-full text-slate-900 placeholder:text-slate-400" />
             </div>
+
+            <NotificationBell />
 
             <div className="flex items-center gap-4 pl-6 border-l border-slate-200">
               <div className="text-right hidden sm:block">

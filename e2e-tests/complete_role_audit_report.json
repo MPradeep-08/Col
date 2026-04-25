@@ -1,0 +1,67 @@
+{
+  "timestamp": "2026-04-23T20:43:33.890674",
+  "summary": {
+    "total": 8,
+    "success": 4,
+    "failed": 4,
+    "blocked": 0
+  },
+  "details": [
+    {
+      "role": "admin",
+      "route": "login",
+      "test_type": "auth",
+      "status": "failed",
+      "details": "Could not authenticate"
+    },
+    {
+      "role": "admin",
+      "route": "button_0",
+      "test_type": "click",
+      "status": "success",
+      "details": "Secure Sign In"
+    },
+    {
+      "role": "hr",
+      "route": "login",
+      "test_type": "auth",
+      "status": "failed",
+      "details": "Could not authenticate"
+    },
+    {
+      "role": "hr",
+      "route": "button_0",
+      "test_type": "click",
+      "status": "success",
+      "details": "Secure Sign In"
+    },
+    {
+      "role": "candidate",
+      "route": "login",
+      "test_type": "auth",
+      "status": "failed",
+      "details": "Could not authenticate"
+    },
+    {
+      "role": "candidate",
+      "route": "button_0",
+      "test_type": "click",
+      "status": "success",
+      "details": "Secure Sign In"
+    },
+    {
+      "role": "employee",
+      "route": "login",
+      "test_type": "auth",
+      "status": "failed",
+      "details": "Could not authenticate"
+    },
+    {
+      "role": "employee",
+      "route": "button_0",
+      "test_type": "click",
+      "status": "success",
+      "details": "Secure Sign In"
+    }
+  ]
+}

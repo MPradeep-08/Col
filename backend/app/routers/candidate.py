@@ -43,16 +43,30 @@ async def get_candidate_dashboard(
     except json.JSONDecodeError:
         skills = []
 
+    # Calculate real profile completion percentage
+    # Note: resume_text is required for job applications, not just resume_path
+    completion = 0
+    if candidate:
+        if candidate.full_name: completion += 20
+        if candidate.email: completion += 20
+        if candidate.phone: completion += 20
+        if candidate.resume_text: completion += 40  # resume_text is required for job applications
+    
     return {
         "candidate": {
             "id": candidate.id if candidate else None,
             "status": candidate.status if candidate else "pending",
-            "skills": skills
+            "skills": skills,
+            "full_name": candidate.full_name if candidate else None,
+            "email": candidate.email if candidate else None,
+            "phone": candidate.phone if candidate else None,
+            "has_resume": bool(candidate and candidate.resume_path),
+            "has_resume_text": bool(candidate and candidate.resume_text)  # Required for job applications
         } if candidate else None,
         "stats": {
             "total_applications": len(applications),
             "interviews_scheduled": 0,
-            "profile_completion": 75 if candidate and candidate.resume_path else 30
+            "profile_completion": completion
         },
         "recent_applications": [
             {"id": app.id, "job_title": "Job Application", "status": app.status, "applied_at": app.created_at.isoformat() if hasattr(app, 'created_at') else None}
@@ -268,10 +282,21 @@ async def get_my_applications(
     candidate = result.scalar_one_or_none()
     if not candidate: return []
     res = await db.execute(
-        select(Application).options(joinedload(Application.job))
+        select(Application, Job).join(Job, Application.job_id == Job.id)
         .where(Application.candidate_id == candidate.id)
     )
-    return res.scalars().all()
+    applications = res.all()
+    return [
+        {
+            "id": app.Application.id,
+            "status": app.Application.status,
+            "applied_at": app.Application.applied_at,
+            "job_id": app.Job.id,
+            "job_title": app.Job.title,
+            "score": app.Application.score
+        }
+        for app in applications
+    ]
 
 @router.get("/interview/{interview_id}")
 async def get_interview_details(

@@ -1,8 +1,14 @@
 import { Navigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
+import PageSkeleton from './PageSkeleton'
 
 export default function ProtectedRoute({ children, roles }) {
-  const { user, isAuthenticated } = useAuth()
+  const { user, isAuthenticated, loading } = useAuth()
+  
+  // Wait for auth check to complete before deciding to redirect
+  if (loading) {
+    return <PageSkeleton />
+  }
   
   if (!isAuthenticated || !user) {
     return <Navigate to="/login" replace />

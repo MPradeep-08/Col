@@ -29,11 +29,20 @@ export default function ChatbotWidget() {
 
     try {
       const res = await api.post('/chatbot/chat', { message: input })
-      const botMsg = { role: 'bot', text: res.response, time: new Date() }
+      const botMsg = { role: 'bot', text: res.response || res.message || "I'm here to help! What would you like to know about our hiring process?", time: new Date() }
       setMessages(prev => [...prev, botMsg])
+      setError('')
     } catch (err) {
-      setError('AI service is temporarily unavailable.')
-      console.error(err)
+      console.error('Chatbot error:', err)
+      setError('AI service is temporarily unavailable. Please try again later.')
+      // Add fallback message so user knows something happened
+      const fallbackMsg = { 
+        role: 'bot', 
+        text: "I'm having trouble connecting right now. Please try again in a moment, or contact our HR team directly for assistance.", 
+        time: new Date(),
+        isError: true
+      }
+      setMessages(prev => [...prev, fallbackMsg])
     } finally {
       setLoading(false)
     }
@@ -82,9 +91,9 @@ export default function ChatbotWidget() {
               }}>
                 <div style={{ 
                   padding: '12px 16px', borderRadius: '12px', fontSize: '13px', lineHeight: '1.5',
-                  background: m.role === 'user' ? '#1E40AF' : 'white',
-                  color: m.role === 'user' ? 'white' : '#0F172A',
-                  border: m.role === 'bot' ? '1px solid #E2E8F0' : 'none',
+                  background: m.role === 'user' ? '#1E40AF' : m.isError ? '#FEF2F2' : 'white',
+                  color: m.role === 'user' ? 'white' : m.isError ? '#DC2626' : '#0F172A',
+                  border: m.role === 'bot' ? `1px solid ${m.isError ? '#FEE2E2' : '#E2E8F0'}` : 'none',
                   boxShadow: m.role === 'bot' ? '0 1px 2px rgba(0,0,0,0.05)' : 'none',
                   borderBottomRightRadius: m.role === 'user' ? '2px' : '12px',
                   borderBottomLeftRadius: m.role === 'bot' ? '2px' : '12px',

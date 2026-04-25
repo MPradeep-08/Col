@@ -36,8 +36,14 @@ export default function JobListings() {
     queryFn: async () => api.get('/candidate/profile')
   })
 
+  const [applyingId, setApplyingId] = useState(null)
+  const isApplyingRef = React.useRef(false)
+
   const applyMutation = useMutation({
-    mutationFn: async (jobId) => api.post(`/candidate/jobs/${jobId}/apply`),
+    mutationFn: async (jobId) => {
+      setApplyingId(jobId)
+      return api.post(`/candidate/jobs/${jobId}/apply`)
+    },
     onSuccess: () => {
       queryClient.invalidateQueries(['browse-jobs'])
       queryClient.invalidateQueries(['candidate-applications'])
@@ -53,9 +59,29 @@ export default function JobListings() {
            </div>,
            { duration: 5000 }
          )
+       } else if (detail?.includes('Already applied') || detail?.includes('already applied')) {
+         toast.error(
+           <div className="flex flex-col gap-2">
+             <span>⚠️ You have already applied for this job</span>
+             <Link to="/candidate/applications" className="text-blue-600 underline font-bold">View My Applications</Link>
+           </div>,
+           { duration: 5000 }
+         )
+       } else if (detail?.includes('resume')) {
+         toast.error(
+           <div className="flex flex-col gap-2">
+             <span>⚠️ Resume required to apply</span>
+             <Link to="/candidate/resume" className="text-blue-600 underline font-bold">Upload Resume Now</Link>
+           </div>,
+           { duration: 5000 }
+         )
        } else {
-         toast.error(detail || 'Application failed. Please ensure your profile is complete.')
+         toast.error(detail || 'Application failed. Please try again.')
        }
+    },
+    onSettled: () => {
+      setApplyingId(null)
+      isApplyingRef.current = false
     }
   })
 
@@ -140,11 +166,17 @@ export default function JobListings() {
                   </div>
                   <div className="flex items-center gap-4 self-end md:self-center">
                      <button 
-                       onClick={(e) => { e.stopPropagation(); applyMutation.mutate(job.id) }}
-                       disabled={applyMutation.isLoading}
-                       className="px-6 py-2.5 bg-blue-600 text-white rounded-xl font-bold hover:bg-blue-500 transition-all shadow-lg shadow-blue-600/20 text-sm whitespace-nowrap"
+                       onClick={(e) => { 
+                         e.stopPropagation(); 
+                         if (!isApplyingRef.current) {
+                           isApplyingRef.current = true;
+                           applyMutation.mutate(job.id);
+                         }
+                       }}
+                       disabled={applyingId === job.id}
+                       className="px-6 py-2.5 bg-blue-600 text-white rounded-xl font-bold hover:bg-blue-500 transition-all shadow-lg shadow-blue-600/20 text-sm whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed"
                      >
-                       Apply Now
+                       {applyingId === job.id ? 'Applying...' : 'Apply Now'}
                      </button>
                      {isExpanded ? <ChevronUp size={24} className="text-slate-300" /> : <ChevronDown size={24} className="text-slate-300" />}
                   </div>

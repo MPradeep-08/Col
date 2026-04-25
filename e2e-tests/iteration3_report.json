@@ -1,0 +1,73 @@
+{
+  "timestamp": "2026-04-23T22:33:59.404157",
+  "iteration": 3,
+  "summary": {
+    "total": 12,
+    "passed": 7,
+    "failed": 3,
+    "skipped": 2
+  },
+  "verdict": "UNSTABLE",
+  "results": [
+    {
+      "name": "admin_login",
+      "status": "fail",
+      "details": "Page.goto: net::ERR_INSUFFICIENT_RESOURCES at http://localhost:5173/login\nCall log:\n  - navigating to \"http://localhost:5173/login\", waiting until \"networkidle\"\n"
+    },
+    {
+      "name": "hr_login",
+      "status": "fail",
+      "details": "Page.goto: Timeout 30000ms exceeded.\nCall log:\n  - navigating to \"http://localhost:5173/login\", waiting until \"networkidle\"\n"
+    },
+    {
+      "name": "candidate_login",
+      "status": "pass",
+      "details": "Redirected to http://localhost:5173/candidate/dashboard"
+    },
+    {
+      "name": "employee_login",
+      "status": "fail",
+      "details": "Still on login page"
+    },
+    {
+      "name": "admin_/admin/dashboard",
+      "status": "pass",
+      "details": "Access granted: http://localhost:5173/admin/dashboard"
+    },
+    {
+      "name": "admin_/admin/users",
+      "status": "pass",
+      "details": "Access granted: http://localhost:5173/admin/users"
+    },
+    {
+      "name": "hr_/hr/dashboard",
+      "status": "pass",
+      "details": "Access granted: http://localhost:5173/hr/dashboard"
+    },
+    {
+      "name": "hr_/hr/candidates",
+      "status": "pass",
+      "details": "Access granted: http://localhost:5173/hr/candidates"
+    },
+    {
+      "name": "candidate_/candidate/dashboard",
+      "status": "pass",
+      "details": "Access granted: http://localhost:5173/candidate/dashboard"
+    },
+    {
+      "name": "candidate_/candidate/jobs",
+      "status": "pass",
+      "details": "Access granted: http://localhost:5173/candidate/jobs"
+    },
+    {
+      "name": "employee_/employee/dashboard",
+      "status": "skip",
+      "details": "Login failed"
+    },
+    {
+      "name": "employee_/employee/leave",
+      "status": "skip",
+      "details": "Login failed"
+    }
+  ]
+}

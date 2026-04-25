@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { Bell } from 'lucide-react'
 import api from '../services/api'
 
 export default function NotificationBell() {
@@ -34,24 +35,27 @@ export default function NotificationBell() {
     }
   }
 
+  const markAllAsRead = async () => {
+    try {
+      await api.post('/notifications/mark-all-read')
+      setNotifications((notifications || []).map(n => ({ ...n, is_read: true })))
+    } catch (e) {
+      console.error('Failed to mark all as read')
+    }
+  }
+
   return (
-    <div style={{ position: 'relative' }}>
+    <div className="relative">
       <button 
         onClick={() => setShowDropdown(!showDropdown)}
-        style={{ 
-          background: 'none', border: 'none', cursor: 'pointer', position: 'relative',
-          padding: '8px', borderRadius: '50%', transition: 'background 0.2s'
-        }}
-        onMouseEnter={e => e.currentTarget.style.background = '#F1F5F9'}
-        onMouseLeave={e => e.currentTarget.style.background = 'none'}
+        className="p-2.5 hover:bg-slate-100 rounded-xl text-slate-400 transition-colors relative"
+        aria-label="View notifications"
       >
-        <span style={{ fontSize: '20px' }}>🔔</span>
+        <Bell size={20} />
         {unreadCount > 0 && (
-          <span style={{ 
-            position: 'absolute', top: '4px', right: '4px', background: '#DC2626', 
-            color: 'white', fontSize: '10px', fontWeight: '700', padding: '2px 5px', 
-            borderRadius: '10px', border: '2px solid white' 
-          }}>{unreadCount}</span>
+          <span className="absolute top-2 right-2 min-w-[18px] h-[18px] bg-red-500 text-white text-[10px] font-bold rounded-full border-2 border-white flex items-center justify-center px-1">
+            {unreadCount > 9 ? '9+' : unreadCount}
+          </span>
         )}
       </button>
 
@@ -59,48 +63,55 @@ export default function NotificationBell() {
         <>
           <div 
             onClick={() => setShowDropdown(false)}
-            style={{ position: 'fixed', inset: 0, zIndex: 40 }}
+            className="fixed inset-0 z-40"
           />
-          <div style={{ 
-            position: 'absolute', top: '100%', right: 0, marginTop: '8px', width: '360px', 
-            background: 'white', borderRadius: '12px', boxShadow: '0 10px 25px -5px rgba(0,0,0,0.1), 0 8px 10px -6px rgba(0,0,0,0.1)', 
-            border: '1px solid #E2E8F0', zIndex: 50, overflow: 'hidden' 
-          }}>
-            <div style={{ padding: '16px', borderBottom: '1px solid #F1F5F9', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <h3 style={{ fontSize: '14px', fontWeight: '600', color: '#0F172A', margin: 0 }}>Notifications</h3>
-              <button style={{ fontSize: '12px', color: '#1E40AF', background: 'none', border: 'none', cursor: 'pointer', fontWeight: '500' }}>Mark all read</button>
+          <div className="absolute top-full right-0 mt-2 w-80 bg-white rounded-xl border border-slate-200 shadow-lg z-50 overflow-hidden">
+            <div className="px-4 py-3 border-b border-slate-100 flex justify-between items-center">
+              <h3 className="text-sm font-semibold text-slate-900">Notifications</h3>
+              {unreadCount > 0 && (
+                <button 
+                  onClick={() => markAllAsRead()}
+                  className="text-xs text-blue-600 hover:text-blue-700 font-medium"
+                >
+                  Mark all read
+                </button>
+              )}
             </div>
             
-            <div style={{ maxHeight: '400px', overflowY: 'auto' }}>
+            <div className="max-h-80 overflow-y-auto">
               {(notifications || []).length === 0 ? (
-                <div style={{ padding: '40px 20px', textAlign: 'center' }}>
-                  <div style={{ fontSize: '32px', marginBottom: '8px', opacity: 0.5 }}>🔔</div>
-                  <p style={{ fontSize: '13px', color: '#64748B', margin: 0 }}>No new notifications</p>
+                <div className="px-4 py-10 text-center">
+                  <div className="text-3xl mb-2 opacity-50">🔔</div>
+                  <p className="text-sm text-slate-500">No new notifications</p>
                 </div>
               ) : (
                 (notifications || []).map(n => (
                   <div 
                     key={n.id} 
                     onClick={() => markAsRead(n.id)}
-                    style={{ 
-                      padding: '16px', borderBottom: '1px solid #F1F5F9', cursor: 'pointer',
-                      background: n.is_read ? 'white' : '#F8FAFC', transition: 'background 0.2s',
-                      display: 'flex', gap: '12px'
-                    }}
+                    className={`px-4 py-4 border-b border-slate-100 cursor-pointer transition-colors flex gap-3 ${
+                      n.is_read ? 'bg-white' : 'bg-slate-50'
+                    }`}
                   >
-                    {!n.is_read && <div style={{ width: '8px', height: '8px', background: '#3B82F6', borderRadius: '50%', marginTop: '4px', flexShrink: 0 }}></div>}
-                    <div>
-                      <div style={{ fontSize: '13px', fontWeight: n.is_read ? '500' : '600', color: '#0F172A', marginBottom: '4px' }}>{n.title}</div>
-                      <div style={{ fontSize: '12px', color: '#64748B', lineHeight: '1.4' }}>{n.message}</div>
-                      <div style={{ fontSize: '11px', color: '#94A3B8', marginTop: '6px' }}>{new Date(n.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</div>
+                    {!n.is_read && <div className="w-2 h-2 bg-blue-500 rounded-full mt-1 flex-shrink-0"></div>}
+                    <div className="flex-1">
+                      <div className={`text-sm mb-1 ${n.is_read ? 'font-medium text-slate-700' : 'font-semibold text-slate-900'}`}>
+                        {n.title}
+                      </div>
+                      <div className="text-xs text-slate-500 leading-relaxed">{n.message}</div>
+                      <div className="text-xs text-slate-400 mt-1">
+                        {new Date(n.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                      </div>
                     </div>
                   </div>
                 ))
               )}
             </div>
             
-            <div style={{ padding: '12px', textAlign: 'center', borderTop: '1px solid #F1F5F9', background: '#F8FAFC' }}>
-              <button style={{ fontSize: '12px', color: '#475569', background: 'none', border: 'none', cursor: 'pointer', fontWeight: '600' }}>View all notifications</button>
+            <div className="px-3 py-3 text-center border-t border-slate-100 bg-slate-50">
+              <button className="text-xs text-slate-600 hover:text-slate-800 font-semibold">
+                View all notifications
+              </button>
             </div>
           </div>
         </>

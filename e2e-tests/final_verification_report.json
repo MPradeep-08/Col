@@ -1,0 +1,386 @@
+{
+  "timestamp": "2026-04-23T21:00:28.138724",
+  "summary": {
+    "total": 38,
+    "passed": 16,
+    "failed": 22,
+    "success_rate": 42.1,
+    "verdict": "PARTIAL"
+  },
+  "by_category": {
+    "public_page": {
+      "total": 3,
+      "passed": 3
+    },
+    "public_element": {
+      "total": 6,
+      "passed": 6
+    },
+    "admin_route": {
+      "total": 6,
+      "passed": 0
+    },
+    "hr_route": {
+      "total": 5,
+      "passed": 0
+    },
+    "candidate_route": {
+      "total": 6,
+      "passed": 0
+    },
+    "employee_route": {
+      "total": 4,
+      "passed": 0
+    },
+    "workflow": {
+      "total": 5,
+      "passed": 4
+    },
+    "interactive": {
+      "total": 3,
+      "passed": 3
+    }
+  },
+  "untested": [
+    {
+      "category": "admin_route",
+      "item": "/admin/dashboard",
+      "notes": "Auth failed"
+    },
+    {
+      "category": "admin_route",
+      "item": "/admin/users",
+      "notes": "Auth failed"
+    },
+    {
+      "category": "admin_route",
+      "item": "/admin/jobs",
+      "notes": "Auth failed"
+    },
+    {
+      "category": "admin_route",
+      "item": "/admin/settings",
+      "notes": "Auth failed"
+    },
+    {
+      "category": "admin_route",
+      "item": "/admin/analytics",
+      "notes": "Auth failed"
+    },
+    {
+      "category": "admin_route",
+      "item": "/audit",
+      "notes": "Auth failed"
+    },
+    {
+      "category": "hr_route",
+      "item": "/hr/dashboard",
+      "notes": "Auth failed"
+    },
+    {
+      "category": "hr_route",
+      "item": "/hr/candidates",
+      "notes": "Auth failed"
+    },
+    {
+      "category": "hr_route",
+      "item": "/hr/interviews",
+      "notes": "Auth failed"
+    },
+    {
+      "category": "hr_route",
+      "item": "/hr/reports",
+      "notes": "Auth failed"
+    },
+    {
+      "category": "hr_route",
+      "item": "/admin/jobs",
+      "notes": "Auth failed"
+    },
+    {
+      "category": "candidate_route",
+      "item": "/candidate/dashboard",
+      "notes": "Auth failed"
+    },
+    {
+      "category": "candidate_route",
+      "item": "/candidate/applications",
+      "notes": "Auth failed"
+    },
+    {
+      "category": "candidate_route",
+      "item": "/candidate/interviews",
+      "notes": "Auth failed"
+    },
+    {
+      "category": "candidate_route",
+      "item": "/candidate/profile",
+      "notes": "Auth failed"
+    },
+    {
+      "category": "candidate_route",
+      "item": "/candidate/resume",
+      "notes": "Auth failed"
+    },
+    {
+      "category": "candidate_route",
+      "item": "/candidate/jobs",
+      "notes": "Auth failed"
+    },
+    {
+      "category": "employee_route",
+      "item": "/employee/dashboard",
+      "notes": "Auth failed"
+    },
+    {
+      "category": "employee_route",
+      "item": "/employee/leave",
+      "notes": "Auth failed"
+    },
+    {
+      "category": "employee_route",
+      "item": "/employee/payslip",
+      "notes": "Auth failed"
+    },
+    {
+      "category": "employee_route",
+      "item": "/employee/org",
+      "notes": "Auth failed"
+    },
+    {
+      "category": "workflow",
+      "item": "login_valid",
+      "notes": ""
+    }
+  ],
+  "all_results": [
+    {
+      "category": "public_page",
+      "item": "Login page accessible",
+      "tested": true,
+      "notes": "Route: /login"
+    },
+    {
+      "category": "public_page",
+      "item": "Register page accessible",
+      "tested": true,
+      "notes": "Route: /register"
+    },
+    {
+      "category": "public_page",
+      "item": "Forgot password page accessible",
+      "tested": true,
+      "notes": "Route: /forgot-password"
+    },
+    {
+      "category": "public_element",
+      "item": "Email input",
+      "tested": true,
+      "notes": ""
+    },
+    {
+      "category": "public_element",
+      "item": "Password input",
+      "tested": true,
+      "notes": ""
+    },
+    {
+      "category": "public_element",
+      "item": "Submit button",
+      "tested": true,
+      "notes": ""
+    },
+    {
+      "category": "public_element",
+      "item": "Remember checkbox",
+      "tested": true,
+      "notes": ""
+    },
+    {
+      "category": "public_element",
+      "item": "Register link",
+      "tested": true,
+      "notes": ""
+    },
+    {
+      "category": "public_element",
+      "item": "Forgot password link",
+      "tested": true,
+      "notes": ""
+    },
+    {
+      "category": "admin_route",
+      "item": "/admin/dashboard",
+      "tested": false,
+      "notes": "Auth failed"
+    },
+    {
+      "category": "admin_route",
+      "item": "/admin/users",
+      "tested": false,
+      "notes": "Auth failed"
+    },
+    {
+      "category": "admin_route",
+      "item": "/admin/jobs",
+      "tested": false,
+      "notes": "Auth failed"
+    },
+    {
+      "category": "admin_route",
+      "item": "/admin/settings",
+      "tested": false,
+      "notes": "Auth failed"
+    },
+    {
+      "category": "admin_route",
+      "item": "/admin/analytics",
+      "tested": false,
+      "notes": "Auth failed"
+    },
+    {
+      "category": "admin_route",
+      "item": "/audit",
+      "tested": false,
+      "notes": "Auth failed"
+    },
+    {
+      "category": "hr_route",
+      "item": "/hr/dashboard",
+      "tested": false,
+      "notes": "Auth failed"
+    },
+    {
+      "category": "hr_route",
+      "item": "/hr/candidates",
+      "tested": false,
+      "notes": "Auth failed"
+    },
+    {
+      "category": "hr_route",
+      "item": "/hr/interviews",
+      "tested": false,
+      "notes": "Auth failed"
+    },
+    {
+      "category": "hr_route",
+      "item": "/hr/reports",
+      "tested": false,
+      "notes": "Auth failed"
+    },
+    {
+      "category": "hr_route",
+      "item": "/admin/jobs",
+      "tested": false,
+      "notes": "Auth failed"
+    },
+    {
+      "category": "candidate_route",
+      "item": "/candidate/dashboard",
+      "tested": false,
+      "notes": "Auth failed"
+    },
+    {
+      "category": "candidate_route",
+      "item": "/candidate/applications",
+      "tested": false,
+      "notes": "Auth failed"
+    },
+    {
+      "category": "candidate_route",
+      "item": "/candidate/interviews",
+      "tested": false,
+      "notes": "Auth failed"
+    },
+    {
+      "category": "candidate_route",
+      "item": "/candidate/profile",
+      "tested": false,
+      "notes": "Auth failed"
+    },
+    {
+      "category": "candidate_route",
+      "item": "/candidate/resume",
+      "tested": false,
+      "notes": "Auth failed"
+    },
+    {
+      "category": "candidate_route",
+      "item": "/candidate/jobs",
+      "tested": false,
+      "notes": "Auth failed"
+    },
+    {
+      "category": "employee_route",
+      "item": "/employee/dashboard",
+      "tested": false,
+      "notes": "Auth failed"
+    },
+    {
+      "category": "employee_route",
+      "item": "/employee/leave",
+      "tested": false,
+      "notes": "Auth failed"
+    },
+    {
+      "category": "employee_route",
+      "item": "/employee/payslip",
+      "tested": false,
+      "notes": "Auth failed"
+    },
+    {
+      "category": "employee_route",
+      "item": "/employee/org",
+      "tested": false,
+      "notes": "Auth failed"
+    },
+    {
+      "category": "workflow",
+      "item": "login_valid",
+      "tested": false,
+      "notes": ""
+    },
+    {
+      "category": "workflow",
+      "item": "login_invalid",
+      "tested": true,
+      "notes": ""
+    },
+    {
+      "category": "workflow",
+      "item": "navigate",
+      "tested": true,
+      "notes": ""
+    },
+    {
+      "category": "workflow",
+      "item": "browser_back",
+      "tested": true,
+      "notes": ""
+    },
+    {
+      "category": "workflow",
+      "item": "refresh",
+      "tested": true,
+      "notes": ""
+    },
+    {
+      "category": "interactive",
+      "item": "buttons_tested",
+      "tested": true,
+      "notes": "1 buttons"
+    },
+    {
+      "category": "interactive",
+      "item": "inputs_tested",
+      "tested": true,
+      "notes": "3 inputs"
+    },
+    {
+      "category": "interactive",
+      "item": "links_tested",
+      "tested": true,
+      "notes": "1 links"
+    }
+  ]
+}

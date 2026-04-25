@@ -13,7 +13,16 @@ export default function ResumeUpload() {
 
   useEffect(() => {
     document.title = "Resume & AI Parsing | AI Virtual HR"
-  }, [])
+    
+    const handleBeforeUnload = (e) => {
+      if (loading) {
+        e.preventDefault()
+        e.returnValue = ''
+      }
+    }
+    window.addEventListener('beforeunload', handleBeforeUnload)
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload)
+  }, [loading])
 
   const handleFileChange = (e) => {
     const selected = e.target.files[0]
@@ -124,10 +133,31 @@ export default function ResumeUpload() {
             <button 
               onClick={handleUpload}
               disabled={!file || loading}
-              className="w-full py-4 bg-slate-900 text-white rounded-2xl font-bold hover:bg-slate-800 transition-all shadow-xl shadow-slate-900/20 disabled:opacity-50 disabled:shadow-none flex items-center justify-center gap-3"
+              data-testid="resume-upload-button"
+              className={`w-full py-4 rounded-2xl font-bold transition-all shadow-xl flex flex-col items-center justify-center gap-1 ${
+                loading 
+                  ? 'bg-slate-700 text-slate-300 cursor-not-allowed shadow-none' 
+                  : 'bg-slate-900 text-white hover:bg-slate-800 shadow-slate-900/20'
+              } disabled:opacity-60 disabled:cursor-not-allowed`}
             >
-              {loading ? <Loader2 className="animate-spin" /> : <Sparkles size={20} />}
-              {loading ? 'Analyzing with AI...' : 'Upload & Start AI Analysis'}
+              <div className="flex items-center gap-3">
+                {loading ? (
+                  <>
+                    <Loader2 className="animate-spin" size={20} />
+                    <span>Analyzing Resume...</span>
+                  </>
+                ) : (
+                  <>
+                    <Sparkles size={20} />
+                    <span>Upload & Start AI Analysis</span>
+                  </>
+                )}
+              </div>
+              {loading && (
+                <span className="text-[10px] font-medium opacity-80 animate-pulse uppercase tracking-wider mt-1">
+                  Processing... Please stay on this page
+                </span>
+              )}
             </button>
 
             <div className="bg-white rounded-2xl border border-slate-100 p-6">

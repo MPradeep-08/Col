@@ -1,0 +1,180 @@
+{
+  "timestamp": "2026-04-24T08:19:49.933858",
+  "start_time": "2026-04-24T08:19:00.291073",
+  "duration_sec": 49.642785,
+  "summary": {
+    "total": 21,
+    "passed": 21,
+    "failed": 0,
+    "skipped": 0,
+    "pass_rate": 100.0
+  },
+  "verdict": "STABLE",
+  "by_category": {
+    "public_page": {
+      "total": 3,
+      "passed": 3
+    },
+    "authentication": {
+      "total": 4,
+      "passed": 4
+    },
+    "protected_route": {
+      "total": 12,
+      "passed": 12
+    },
+    "interactive": {
+      "total": 2,
+      "passed": 2
+    }
+  },
+  "results": [
+    {
+      "test": "login_page",
+      "category": "public_page",
+      "status": "PASS",
+      "details": "loaded in 5.0s",
+      "duration_sec": 4.992777
+    },
+    {
+      "test": "register_page",
+      "category": "public_page",
+      "status": "PASS",
+      "details": "loaded in 0.6s",
+      "duration_sec": 0.581911
+    },
+    {
+      "test": "forgot_password_page",
+      "category": "public_page",
+      "status": "PASS",
+      "details": "loaded in 0.4s",
+      "duration_sec": 0.396703
+    },
+    {
+      "test": "admin_login",
+      "category": "authentication",
+      "status": "PASS",
+      "details": "redirected to http://localhost:5173/admin/dashboard",
+      "duration_sec": 3.390122
+    },
+    {
+      "test": "hr_login",
+      "category": "authentication",
+      "status": "PASS",
+      "details": "redirected to http://localhost:5173/hr/dashboard",
+      "duration_sec": 3.376615
+    },
+    {
+      "test": "candidate_login",
+      "category": "authentication",
+      "status": "PASS",
+      "details": "redirected to http://localhost:5173/candidate/dashboar",
+      "duration_sec": 3.333227
+    },
+    {
+      "test": "employee_login",
+      "category": "authentication",
+      "status": "PASS",
+      "details": "redirected to http://localhost:5173/employee/dashboard",
+      "duration_sec": 3.385119
+    },
+    {
+      "test": "admin_/admin/dashboard",
+      "category": "protected_route",
+      "status": "PASS",
+      "details": "http://localhost:5173/admin/dashboard",
+      "duration_sec": 1.167063
+    },
+    {
+      "test": "admin_/admin/users",
+      "category": "protected_route",
+      "status": "PASS",
+      "details": "http://localhost:5173/admin/users",
+      "duration_sec": 1.164178
+    },
+    {
+      "test": "admin_/admin/jobs",
+      "category": "protected_route",
+      "status": "PASS",
+      "details": "http://localhost:5173/admin/jobs",
+      "duration_sec": 1.167848
+    },
+    {
+      "test": "hr_/hr/dashboard",
+      "category": "protected_route",
+      "status": "PASS",
+      "details": "http://localhost:5173/hr/dashboard",
+      "duration_sec": 1.202011
+    },
+    {
+      "test": "hr_/hr/candidates",
+      "category": "protected_route",
+      "status": "PASS",
+      "details": "http://localhost:5173/hr/candidates",
+      "duration_sec": 1.172978
+    },
+    {
+      "test": "hr_/hr/interviews",
+      "category": "protected_route",
+      "status": "PASS",
+      "details": "http://localhost:5173/hr/interviews",
+      "duration_sec": 1.191179
+    },
+    {
+      "test": "candidate_/candidate/dashboard",
+      "category": "protected_route",
+      "status": "PASS",
+      "details": "http://localhost:5173/candidate/dashboard",
+      "duration_sec": 1.184693
+    },
+    {
+      "test": "candidate_/candidate/jobs",
+      "category": "protected_route",
+      "status": "PASS",
+      "details": "http://localhost:5173/candidate/jobs",
+      "duration_sec": 1.147925
+    },
+    {
+      "test": "candidate_/candidate/applications",
+      "category": "protected_route",
+      "status": "PASS",
+      "details": "http://localhost:5173/candidate/applications",
+      "duration_sec": 1.164906
+    },
+    {
+      "test": "employee_/employee/dashboard",
+      "category": "protected_route",
+      "status": "PASS",
+      "details": "http://localhost:5173/employee/dashboard",
+      "duration_sec": 1.168689
+    },
+    {
+      "test": "employee_/employee/leave",
+      "category": "protected_route",
+      "status": "PASS",
+      "details": "http://localhost:5173/employee/leave",
+      "duration_sec": 1.16214
+    },
+    {
+      "test": "employee_/employee/payslip",
+      "category": "protected_route",
+      "status": "PASS",
+      "details": "http://localhost:5173/employee/payslip",
+      "duration_sec": 1.168909
+    },
+    {
+      "test": "inputs_fillable",
+      "category": "interactive",
+      "status": "PASS",
+      "details": "2 inputs tested",
+      "duration_sec": 0.0
+    },
+    {
+      "test": "buttons_clickable",
+      "category": "interactive",
+      "status": "PASS",
+      "details": "1 buttons tested",
+      "duration_sec": 0.0
+    }
+  ]
+}

@@ -26,6 +26,11 @@ const StatusBadge = ({ status }) => {
 
 export default function CandidateDashboard() {
   const navigate = useNavigate()
+  const { data: dashboard, isLoading: dashboardLoading } = useQuery({
+    queryKey: ['candidate-dashboard'],
+    queryFn: async () => api.get('/candidate/dashboard')
+  })
+  
   const { data: profile, isLoading: profileLoading } = useQuery({
     queryKey: ['candidate-profile'],
     queryFn: async () => api.get('/candidate/profile')
@@ -47,17 +52,33 @@ export default function CandidateDashboard() {
         {/* Premium Welcome Banner */}
         <div className="bg-slate-900 rounded-3xl p-8 md:p-12 text-white relative overflow-hidden">
           <div className="relative z-10 max-w-2xl">
-            <h1 className="text-3xl md:text-4xl font-bold font-outfit mb-4">Welcome back, {profile?.full_name?.split(' ')[0]}! ✨</h1>
+            <h1 className="text-3xl md:text-4xl font-bold font-outfit mb-4">Welcome back, {dashboard?.candidate?.full_name || profile?.full_name?.split(' ')[0]}! ✨</h1>
             <p className="text-slate-400 text-lg mb-8 leading-relaxed">
-              Your profile is <span className="text-blue-400 font-bold">85% complete</span>. Candidates with complete profiles are 3x more likely to be interviewed.
+              Your profile is <span className="text-blue-400 font-bold">{dashboard?.stats?.profile_completion || 30}% complete</span>. Candidates with complete profiles are 3x more likely to be interviewed.
             </p>
             <div className="flex flex-wrap gap-4">
-              <Link 
-                to="/candidate/profile"
-                className="px-6 py-3 bg-blue-600 hover:bg-blue-500 text-white rounded-xl font-bold transition-all flex items-center gap-2 shadow-lg shadow-blue-600/20"
-              >
-                Complete Profile <ArrowRight size={18} />
-              </Link>
+              {dashboard?.stats?.profile_completion < 100 ? (
+                <>
+                  <Link 
+                    to="/candidate/profile"
+                    className="px-6 py-3 bg-blue-600 hover:bg-blue-500 text-white rounded-xl font-bold transition-all flex items-center gap-2 shadow-lg shadow-blue-600/20"
+                  >
+                    Complete Profile <ArrowRight size={18} />
+                  </Link>
+                  {!dashboard?.candidate?.has_resume_text && (
+                    <Link 
+                      to="/candidate/resume"
+                      className="px-6 py-3 bg-amber-600 hover:bg-amber-500 text-white rounded-xl font-bold transition-all flex items-center gap-2 shadow-lg shadow-amber-600/20"
+                    >
+                      ⚠️ Upload Resume <ArrowRight size={18} />
+                    </Link>
+                  )}
+                </>
+              ) : (
+                <span className="px-6 py-3 bg-emerald-600 text-white rounded-xl font-bold flex items-center gap-2">
+                  <CheckCircle size={18} /> Profile Complete
+                </span>
+              )}
               <Link 
                 to="/candidate/jobs"
                 className="px-6 py-3 bg-white/10 hover:bg-white/20 text-white rounded-xl font-bold transition-all border border-white/10"
@@ -75,7 +96,12 @@ export default function CandidateDashboard() {
           <div className="lg:col-span-2 space-y-6">
             <div className="flex items-center justify-between">
               <h3 className="text-lg font-bold text-slate-900">Active Applications</h3>
-              <button className="text-sm font-bold text-blue-600 hover:text-blue-700">View All</button>
+              <button 
+                onClick={() => navigate('/candidate/applications')}
+                className="text-sm font-bold text-blue-600 hover:text-blue-700"
+              >
+                View All
+              </button>
             </div>
             
             <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">

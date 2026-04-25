@@ -1,0 +1,190 @@
+{
+  "timestamp": "2026-04-23T22:49:18.865171",
+  "iterations": [
+    {
+      "iteration": 1,
+      "total_tests": 11,
+      "passed": 9,
+      "failed": 2,
+      "failures": {
+        "auth": [
+          "Failure(iteration=1, category='auth', action='Login as candidate', expected='Successful login', actual='Exception: Page.fill: Timeout 30000ms exceeded.\\nCall log:\\n  - waiting for locator(\"input[type=\\\\\"email\\\\\"]\")\\n', evidence={}, root_cause='unknown', fixed=False)",
+          "Failure(iteration=1, category='auth', action='Login as employee', expected='Redirect to dashboard', actual='Still on login page. API status: 401', evidence={'api_calls': [{'url': 'http://localhost:5173/api/auth/me', 'status': 200, 'method': 'GET', 'timestamp': '2026-04-23T22:24:41.168043'}, {'url': 'http://localhost:5173/api/auth/me', 'status': 200, 'method': 'GET', 'timestamp': '2026-04-23T22:24:41.181785'}, {'url': 'http://localhost:5173/api/auth/login?remember_me=false', 'status': 401, 'method': 'POST', 'timestamp': '2026-04-23T22:24:41.824227'}, {'url': 'http://localhost:5173/api/auth/refresh', 'status': 200, 'method': 'POST', 'timestamp': '2026-04-23T22:24:41.847422'}, {'url': 'http://localhost:5173/api/auth/login?remember_me=false', 'status': 401, 'method': 'POST', 'timestamp': '2026-04-23T22:24:41.862507'}], 'error': 'No error message', 'console_errors': ['Failed to load resource: the server responded with a status of 401 (Unauthorized)', 'Failed to load resource: the server responded with a status of 401 (Unauthorized)']}, root_cause='unknown', fixed=False)"
+        ]
+      },
+      "fixes": {
+        "backend_check": true
+      },
+      "stable": false
+    },
+    {
+      "iteration": 2,
+      "total_tests": 11,
+      "passed": 7,
+      "failed": 4,
+      "failures": {
+        "auth": [
+          "Failure(iteration=2, category='auth', action='Login as employee', expected='Redirect to dashboard', actual='Still on login page. API status: 200', evidence={'api_calls': [{'url': 'http://localhost:5173/api/auth/me', 'status': 200, 'method': 'GET', 'timestamp': '2026-04-23T22:48:37.536827'}, {'url': 'http://localhost:5173/api/auth/me', 'status': 200, 'method': 'GET', 'timestamp': '2026-04-23T22:48:37.555573'}], 'error': 'No error message', 'console_errors': ['Failed to load resource: the server responded with a status of 401 (Unauthorized)', 'Failed to load resource: the server responded with a status of 401 (Unauthorized)']}, root_cause='unknown', fixed=False)"
+        ]
+      },
+      "fixes": {
+        "backend_check": true
+      },
+      "stable": false
+    },
+    {
+      "iteration": 3,
+      "total_tests": 11,
+      "passed": 10,
+      "failed": 1,
+      "failures": {
+        "auth": [
+          "Failure(iteration=3, category='auth', action='Login as employee', expected='Redirect to dashboard', actual='Still on login page. API status: 401', evidence={'api_calls': [{'url': 'http://localhost:5173/api/auth/me', 'status': 200, 'method': 'GET', 'timestamp': '2026-04-23T22:49:03.663069'}, {'url': 'http://localhost:5173/api/auth/me', 'status': 200, 'method': 'GET', 'timestamp': '2026-04-23T22:49:03.676498'}, {'url': 'http://localhost:5173/api/auth/login?remember_me=false', 'status': 401, 'method': 'POST', 'timestamp': '2026-04-23T22:49:04.299327'}, {'url': 'http://localhost:5173/api/auth/refresh', 'status': 200, 'method': 'POST', 'timestamp': '2026-04-23T22:49:04.310703'}, {'url': 'http://localhost:5173/api/auth/login?remember_me=false', 'status': 401, 'method': 'POST', 'timestamp': '2026-04-23T22:49:04.323740'}], 'error': 'No error message', 'console_errors': ['Failed to load resource: the server responded with a status of 401 (Unauthorized)', 'Failed to load resource: the server responded with a status of 401 (Unauthorized)']}, root_cause='unknown', fixed=False)"
+        ]
+      },
+      "fixes": {
+        "backend_check": true
+      },
+      "stable": false
+    }
+  ],
+  "all_failures": [
+    {
+      "iteration": 1,
+      "category": "auth",
+      "action": "Login as candidate",
+      "expected": "Successful login",
+      "actual": "Exception: Page.fill: Timeout 30000ms exceeded.\nCall log:\n  - waiting for locator(\"input[type=\\\"email\\\"]\")\n",
+      "evidence": {},
+      "root_cause": "unknown",
+      "fixed": false
+    },
+    {
+      "iteration": 1,
+      "category": "auth",
+      "action": "Login as employee",
+      "expected": "Redirect to dashboard",
+      "actual": "Still on login page. API status: 401",
+      "evidence": {
+        "api_calls": [
+          {
+            "url": "http://localhost:5173/api/auth/me",
+            "status": 200,
+            "method": "GET",
+            "timestamp": "2026-04-23T22:24:41.168043"
+          },
+          {
+            "url": "http://localhost:5173/api/auth/me",
+            "status": 200,
+            "method": "GET",
+            "timestamp": "2026-04-23T22:24:41.181785"
+          },
+          {
+            "url": "http://localhost:5173/api/auth/login?remember_me=false",
+            "status": 401,
+            "method": "POST",
+            "timestamp": "2026-04-23T22:24:41.824227"
+          },
+          {
+            "url": "http://localhost:5173/api/auth/refresh",
+            "status": 200,
+            "method": "POST",
+            "timestamp": "2026-04-23T22:24:41.847422"
+          },
+          {
+            "url": "http://localhost:5173/api/auth/login?remember_me=false",
+            "status": 401,
+            "method": "POST",
+            "timestamp": "2026-04-23T22:24:41.862507"
+          }
+        ],
+        "error": "No error message",
+        "console_errors": [
+          "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+          "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+        ]
+      },
+      "root_cause": "unknown",
+      "fixed": false
+    },
+    {
+      "iteration": 2,
+      "category": "auth",
+      "action": "Login as employee",
+      "expected": "Redirect to dashboard",
+      "actual": "Still on login page. API status: 200",
+      "evidence": {
+        "api_calls": [
+          {
+            "url": "http://localhost:5173/api/auth/me",
+            "status": 200,
+            "method": "GET",
+            "timestamp": "2026-04-23T22:48:37.536827"
+          },
+          {
+            "url": "http://localhost:5173/api/auth/me",
+            "status": 200,
+            "method": "GET",
+            "timestamp": "2026-04-23T22:48:37.555573"
+          }
+        ],
+        "error": "No error message",
+        "console_errors": [
+          "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+          "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+        ]
+      },
+      "root_cause": "unknown",
+      "fixed": false
+    },
+    {
+      "iteration": 3,
+      "category": "auth",
+      "action": "Login as employee",
+      "expected": "Redirect to dashboard",
+      "actual": "Still on login page. API status: 401",
+      "evidence": {
+        "api_calls": [
+          {
+            "url": "http://localhost:5173/api/auth/me",
+            "status": 200,
+            "method": "GET",
+            "timestamp": "2026-04-23T22:49:03.663069"
+          },
+          {
+            "url": "http://localhost:5173/api/auth/me",
+            "status": 200,
+            "method": "GET",
+            "timestamp": "2026-04-23T22:49:03.676498"
+          },
+          {
+            "url": "http://localhost:5173/api/auth/login?remember_me=false",
+            "status": 401,
+            "method": "POST",
+            "timestamp": "2026-04-23T22:49:04.299327"
+          },
+          {
+            "url": "http://localhost:5173/api/auth/refresh",
+            "status": 200,
+            "method": "POST",
+            "timestamp": "2026-04-23T22:49:04.310703"
+          },
+          {
+            "url": "http://localhost:5173/api/auth/login?remember_me=false",
+            "status": 401,
+            "method": "POST",
+            "timestamp": "2026-04-23T22:49:04.323740"
+          }
+        ],
+        "error": "No error message",
+        "console_errors": [
+          "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+          "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+        ]
+      },
+      "root_cause": "unknown",
+      "fixed": false
+    }
+  ],
+  "final_verdict": "PARTIALLY_STABLE"
+}

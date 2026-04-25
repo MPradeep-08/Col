@@ -1,0 +1,43 @@
+{
+  "name": "hr-system-playwright-tests",
+  "version": "1.0.0",
+  "description": "Production-ready E2E testing suite for AI Virtual HR System",
+  "main": "index.js",
+  "scripts": {
+    "test": "playwright test",
+    "test:headed": "playwright test --headed",
+    "test:debug": "playwright test --debug",
+    "test:ui": "playwright test --ui",
+    "test:chrome": "playwright test --project=chromium",
+    "test:firefox": "playwright test --project=firefox",
+    "test:webkit": "playwright test --project=webkit",
+    "test:candidate": "playwright test tests/candidate/",
+    "test:employee": "playwright test tests/employee/",
+    "test:hr": "playwright test tests/hr/",
+    "test:admin": "playwright test tests/admin/",
+    "test:auth": "playwright test tests/auth/",
+    "test:chaos": "playwright test tests/chaos/ --timeout=300000",
+    "show-report": "playwright show-report",
+    "install:browsers": "playwright install",
+    "lint": "eslint tests/",
+    "format": "prettier --write tests/"
+  },
+  "keywords": [
+    "playwright",
+    "testing",
+    "e2e",
+    "hr-system",
+    "automation"
+  ],
+  "author": "QA Team",
+  "license": "MIT",
+  "devDependencies": {
+    "@playwright/test": "^1.40.0",
+    "@types/node": "^20.0.0",
+    "eslint": "^8.0.0",
+    "prettier": "^3.0.0"
+  },
+  "dependencies": {
+    "dotenv": "^16.3.0"
+  }
+}
