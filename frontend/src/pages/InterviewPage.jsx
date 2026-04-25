@@ -136,7 +136,8 @@ export default function InterviewPage() {
                 explanation: res.explanation
             });
         } catch (err) {
-            setError("We could not submit your interview. Your answers are saved locally. Please try submitting again, or contact support if the problem continues.");
+            console.error("Submission error:", err);
+            setError(err || "We could not submit your interview. Your answers are saved locally. Please try submitting again, or contact support if the problem continues.");
         } finally {
             setSubmitting(false);
         }

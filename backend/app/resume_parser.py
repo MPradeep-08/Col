@@ -21,8 +21,8 @@ def extract_text_from_pdf(file_bytes: bytes) -> str:
                 logger.warning(f"Failed to extract text from PDF page: {e}")
         return text.strip()
     except Exception as e:
-        logger.error(f"Structured PDF Read Error: {e}")
-        return ""
+        logger.error(f"Structured PDF Read Error: {e}", exc_info=True)
+        return None
 
 def extract_text_from_docx(file_bytes: bytes) -> str:
     """Extracts text from DOCX bytes using python-docx."""

@@ -18,7 +18,7 @@ async def test_login():
         users = result.scalars().all()
         
         if not users:
-            print("❌ NO USERS FOUND - Run create_users.py first")
+            print("[NO USERS FOUND] - Run create_users.py first")
             return
         
         for u in users:
@@ -31,9 +31,9 @@ async def test_login():
             test_pass = "Admin@123" if u.role == "admin" else "Test@123"
             try:
                 is_valid = await verify_password(test_pass, u.hashed_password)
-                print(f"  Password test ('{test_pass}'): {'✅ VALID' if is_valid else '❌ INVALID'}")
+                print(f"  Password test ('{test_pass}'): {'[VALID]' if is_valid else '[INVALID]'}")
             except Exception as e:
-                print(f"  Password test: ❌ ERROR - {e}")
+                print(f"  Password test: [ERROR] - {e}")
             print()
         
         # Try specific login test
@@ -42,9 +42,9 @@ async def test_login():
         user = cand.scalar_one_or_none()
         if user:
             is_valid = await verify_password("Test@123", user.hashed_password)
-            print(f"  candidate@hr.com / Test@123: {'✅ WORKS' if is_valid else '❌ FAILS'}")
+            print(f"  candidate@hr.com / Test@123: {'[WORKS]' if is_valid else '[FAILS]'}")
         else:
-            print("  ❌ User not found")
+            print("  [User not found]")
 
 if __name__ == "__main__":
     asyncio.run(test_login())

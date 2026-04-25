@@ -56,14 +56,7 @@ export default function HRCandidates() {
     }
   })
 
-  const mockCandidates = [
-    { id: 1, full_name: 'Alice Cooper', email: 'alice@example.com', domain: 'Frontend', ai_score: 92, status: 'accepted' },
-    { id: 2, full_name: 'Bob Marley', email: 'bob@example.com', domain: 'Backend', ai_score: 78, status: 'interviewed' },
-    { id: 3, full_name: 'Charlie Brown', email: 'charlie@example.com', domain: 'DevOps', ai_score: 85, status: 'reviewed' },
-    { id: 4, full_name: 'David Bowie', email: 'david@example.com', domain: 'UI/UX', ai_score: 64, status: 'pending' }
-  ]
-
-  const filteredCandidates = (candidates || mockCandidates).filter(c => 
+  const filteredCandidates = (candidates || []).filter(c => 
     c.full_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
     c.email?.toLowerCase().includes(searchTerm.toLowerCase())
   )
@@ -144,25 +137,31 @@ export default function HRCandidates() {
                     <td className="px-6 py-4">
                       <div className="flex items-center gap-3">
                         <div className="w-10 h-10 bg-slate-100 text-slate-600 rounded-full flex items-center justify-center font-bold">
-                          {candidate.full_name?.charAt(0)}
+                          {candidate.full_name?.charAt(0) || '?'}
                         </div>
                         <div>
-                          <p className="font-bold text-slate-900">{candidate.full_name}</p>
-                          <p className="text-xs text-slate-500 font-medium">{candidate.email}</p>
+                          <p className="font-bold text-slate-900">{candidate.full_name || 'Unknown Candidate'}</p>
+                          <p className="text-xs text-slate-500 font-medium">{candidate.email || 'No email'}</p>
                         </div>
                       </div>
                     </td>
                     <td className="px-6 py-4">
                       <div className="inline-flex items-center gap-1.5 px-2 py-1 bg-slate-100 text-slate-600 rounded-md text-[11px] font-bold uppercase tracking-wider">
-                        <BrainCircuit size={12} /> {candidate.domain}
+                        <BrainCircuit size={12} /> {candidate.domain || 'General'}
                       </div>
                     </td>
                     <td className="px-6 py-4">
                       <div className="flex items-center gap-2">
-                        <div className="w-20 h-1.5 bg-slate-100 rounded-full overflow-hidden">
-                          <div className={`h-full ${candidate.ai_score > 70 ? 'bg-emerald-500' : 'bg-blue-500'}`} style={{ width: `${candidate.ai_score}%` }}></div>
-                        </div>
-                        <span className="text-xs font-bold text-slate-700">{candidate.ai_score}%</span>
+                        {candidate.ai_score !== undefined ? (
+                          <>
+                            <div className="w-20 h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                              <div className={`h-full ${candidate.ai_score > 70 ? 'bg-emerald-500' : 'bg-blue-500'}`} style={{ width: `${candidate.ai_score}%` }}></div>
+                            </div>
+                            <span className="text-xs font-bold text-slate-700">{candidate.ai_score}%</span>
+                          </>
+                        ) : (
+                          <span className="text-xs text-slate-400 italic">Not Evaluated</span>
+                        )}
                       </div>
                     </td>
                     <td className="px-6 py-4">

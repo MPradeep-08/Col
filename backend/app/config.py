@@ -22,7 +22,6 @@ class Settings(BaseSettings):
     # Feature Flags
     ENABLE_AI: bool = True
     ENABLE_REDIS: bool = False
-    ENABLE_SUPABASE: bool = False
     DEBUG: bool = True
 
     # AI Settings
@@ -44,11 +43,6 @@ class Settings(BaseSettings):
     SMTP_USER: str = ""
     SMTP_PASS: str = ""
     SMTP_FROM: str = "hr-system@hr.com"
-
-    # Supabase Settings
-    SUPABASE_URL: str = ""
-    SUPABASE_KEY: str = ""
-    SUPABASE_BUCKET: str = "resumes"
 
 settings = Settings()
 

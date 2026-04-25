@@ -84,6 +84,10 @@ class Interview(Base):
     answers_json = Column(Text, nullable=True)   # Candidate's responses
     score = Column(Float, default=0.0)
     ai_feedback = Column(Text, nullable=True)
+    evaluation_report = Column(Text, nullable=True)
+    confidence_level = Column(String, nullable=True)
+    missing_skills = Column(Text, nullable=True)
+    difficulty_level = Column(String, nullable=True)
     
     status = Column(String, default="scheduled") # scheduled, in_progress, completed, cancelled
     interview_type = Column(String, default="virtual")

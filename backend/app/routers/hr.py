@@ -118,6 +118,38 @@ async def update_candidate_status_hr(
     await db.commit()
     return {"message": "Status updated"}
 
+@router.get("/applications")
+async def list_applications_hr(
+    job_id: int = None,
+    current_user: User = Depends(require_role(["hr", "admin"])),
+    db: AsyncSession = Depends(get_db)
+):
+    """Lists applications, optionally filtered by job_id."""
+    from sqlalchemy.orm import joinedload
+    stmt = select(Application).options(joinedload(Application.candidate))
+    if job_id:
+        stmt = stmt.where(Application.job_id == job_id)
+    result = await db.execute(stmt)
+    apps = result.scalars().all()
+    
+    return [
+        {
+            "id": app.id,
+            "job_id": app.job_id,
+            "candidate_id": app.candidate_id,
+            "status": app.status,
+            "score": app.score,
+            "created_at": app.created_at.isoformat() if hasattr(app, 'created_at') else None,
+            "candidate": {
+                "id": app.candidate.id,
+                "full_name": app.candidate.full_name,
+                "email": app.candidate.email,
+                "ai_score": app.score  # Using the application's AI score for the candidate display
+            } if app.candidate else None
+        }
+        for app in apps
+    ]
+
 @router.get("/reports/hiring")
 async def get_hiring_report(
     current_user: User = Depends(require_role(["hr", "admin"])),

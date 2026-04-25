@@ -11,6 +11,21 @@ def is_ai_configured():
     """Check if AI is properly configured with API keys."""
     return bool(settings.GROQ_API_KEY)
 
+def sanitize_input(text: str, max_length: int = 4000) -> str:
+    """
+    Cleans user input before sending to AI.
+    Removes HTML tags and truncates to max_length.
+    """
+    if not text:
+        return ""
+    
+    # Simple HTML tag removal (for basic safety in this context)
+    import re
+    clean = re.sub(r'<[^>]*>', '', text)
+    
+    # Truncate
+    return clean[:max_length]
+
 # Try to import clients
 try:
     from groq import Groq

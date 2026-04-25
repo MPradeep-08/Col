@@ -8,7 +8,8 @@ from .ai_service import (
     ai_generate_questions,
     ai_score_resume,
     ai_evaluate_interview,
-    chatbot_response
+    chatbot_response,
+    sanitize_input
 )
 
 __all__ = [
@@ -21,5 +22,6 @@ __all__ = [
     'ai_generate_questions',
     'ai_score_resume',
     'ai_evaluate_interview',
-    'chatbot_response'
+    'chatbot_response',
+    'sanitize_input'
 ]

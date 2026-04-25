@@ -46,6 +46,11 @@ export default function CandidateDashboard() {
     queryFn: async () => api.get('/candidate/my-interviews')
   })
 
+  const { data: jobs, isLoading: jobsLoading } = useQuery({
+    queryKey: ['browse-jobs'],
+    queryFn: async () => api.get('/jobs')
+  })
+
   return (
     <Layout>
       <div className="space-y-8">
@@ -124,7 +129,7 @@ export default function CandidateDashboard() {
                             <Briefcase size={18} />
                           </div>
                           <div>
-                            <p className="font-bold text-slate-900">{app.job?.title}</p>
+                            <p className="font-bold text-slate-900">{app.job_title || app.job?.title || 'Unknown Position'}</p>
                             <p className="text-xs text-slate-500">{app.job?.company || 'AI HR Systems'}</p>
                           </div>
                         </div>
@@ -163,7 +168,7 @@ export default function CandidateDashboard() {
                          <span className="text-xl font-bold text-slate-900">{format(new Date(interviews[0].scheduled_at), 'dd')}</span>
                       </div>
                       <div>
-                        <p className="font-bold text-slate-900">{interviews[0].job?.title}</p>
+                        <p className="font-bold text-slate-900">{interviews[0].job?.title || 'Scheduled Interview'}</p>
                         <p className="text-xs text-slate-500 font-medium">Virtual Interview • {format(new Date(interviews[0].scheduled_at), 'HH:mm')}</p>
                       </div>
                    </div>
@@ -184,16 +189,23 @@ export default function CandidateDashboard() {
                  <BrainCircuit className="text-purple-500" size={20} />
                  Top Job Matches
                </h3>
-               {[1, 2].map(i => (
-                 <div key={i} className="p-4 bg-white border border-slate-200 rounded-2xl hover:border-purple-500 transition-all cursor-pointer group">
+               {jobsLoading ? (
+                 [1, 2].map(i => <div key={i} className="h-20 bg-slate-50 animate-pulse rounded-2xl" />)
+               ) : jobs?.slice(0, 2).map((job) => {
+                 const mockScore = Math.floor(85 + (job.id % 15)) // Mock match score
+                 return (
+                 <div key={job.id} onClick={() => navigate('/candidate/jobs')} className="p-4 bg-white border border-slate-200 rounded-2xl hover:border-purple-500 transition-all cursor-pointer group">
                    <div className="flex items-center justify-between mb-2">
-                     <span className="text-[10px] font-bold px-2 py-0.5 bg-purple-50 text-purple-600 rounded-full uppercase">94% Match</span>
+                     <span className="text-[10px] font-bold px-2 py-0.5 bg-purple-50 text-purple-600 rounded-full uppercase">{mockScore}% Match</span>
                      <ArrowRight size={14} className="text-slate-300 group-hover:text-purple-500 transition-all" />
                    </div>
-                   <p className="font-bold text-slate-900 text-sm">Senior Frontend Engineer</p>
-                   <p className="text-xs text-slate-500 mt-1">Global Tech Solutions • Remote</p>
+                   <p className="font-bold text-slate-900 text-sm">{job.title}</p>
+                   <p className="text-xs text-slate-500 mt-1">{job.department} • {job.location}</p>
                  </div>
-               ))}
+               )})}
+               {!jobsLoading && jobs?.length === 0 && (
+                 <p className="text-sm text-slate-500 italic">No job matches available.</p>
+               )}
             </div>
           </div>
         </div>

@@ -123,8 +123,6 @@ export default function AdminDashboard() {
             title="Total Users" 
             value={stats.users || 0} 
             icon={<Users size={20} />} 
-            trend="up" 
-            trendValue="12" 
           />
           <StatCard 
             title="Active Jobs" 
@@ -135,15 +133,11 @@ export default function AdminDashboard() {
             title="Pending Applications" 
             value={stats.applications || 0} 
             icon={<ClipboardList size={20} />} 
-            trend="down" 
-            trendValue="5" 
           />
           <StatCard 
             title="Total Hired" 
             value={stats.hired || 0} 
             icon={<TrendingUp size={20} />} 
-            trend="up" 
-            trendValue="18" 
           />
         </div>
 

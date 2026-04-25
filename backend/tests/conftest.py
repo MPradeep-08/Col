@@ -33,15 +33,19 @@ def db_session(db_engine):
     transaction.rollback()
     connection.close()
 
+import asyncio
+
 @pytest.fixture
 def admin_user(db_session):
     """Create admin user in test DB so token-based auth can resolve get_current_user."""
     admin = db_session.query(User).filter(User.email == "admin@hr.com").first()
     if not admin:
+        # get_password_hash is async, we run it in a loop for the sync fixture
+        h = asyncio.run(get_password_hash("admin-secret"))
         admin = User(
             email="admin@hr.com",
-            name="Admin",
-            password_hash=get_password_hash("admin-secret"),
+            full_name="Admin",
+            hashed_password=h,
             role="admin",
         )
         db_session.add(admin)
@@ -54,10 +58,11 @@ def candidate_user(db_session):
     """Create candidate user for candidate-scoped tests."""
     u = db_session.query(User).filter(User.email == "candidate@test.com").first()
     if not u:
+        h = asyncio.run(get_password_hash("candidate-secret"))
         u = User(
             email="candidate@test.com",
-            name="Candidate",
-            password_hash=get_password_hash("candidate-secret"),
+            full_name="Candidate",
+            hashed_password=h,
             role="candidate",
         )
         db_session.add(u)
@@ -70,7 +75,14 @@ def job(db_session):
     """Create a job for apply/upload tests."""
     j = db_session.query(Job).filter(Job.id == 1).first()
     if not j:
-        j = Job(id=1, title="Test Job", description="Desc", required_skills="Python", experience="1y")
+        j = Job(
+            id=1, 
+            title="Test Job", 
+            description="Desc", 
+            requirements="Python, 1y experience",
+            department="Engineering",
+            location="Remote"
+        )
         db_session.add(j)
         db_session.commit()
         db_session.refresh(j)
@@ -79,15 +91,20 @@ def job(db_session):
 @pytest.fixture
 def interview_with_id_1(db_session, candidate_user, job):
     """Create candidate and interview for interview service tests."""
-    cand = db_session.query(Candidate).filter(Candidate.user_id == candidate_user.id, Candidate.job_id == job.id).first()
+    cand = db_session.query(Candidate).filter(Candidate.user_id == candidate_user.id).first()
     if not cand:
-        cand = Candidate(user_id=candidate_user.id, job_id=job.id, resume_path="/tmp/x.pdf", status="Applied")
+        cand = Candidate(user_id=candidate_user.id, full_name="Candidate", status="pending")
         db_session.add(cand)
         db_session.commit()
         db_session.refresh(cand)
     inv = db_session.query(Interview).filter(Interview.candidate_id == cand.id).first()
     if not inv:
-        inv = Interview(candidate_id=cand.id, questions_json='[{"question":"Q1"}]', difficulty_level="Basic")
+        inv = Interview(
+            candidate_id=cand.id, 
+            job_id=job.id,
+            questions_json='[{"question":"Q1"}]', 
+            status="scheduled"
+        )
         db_session.add(inv)
         db_session.commit()
         db_session.refresh(inv)

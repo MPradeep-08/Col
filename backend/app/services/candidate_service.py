@@ -5,7 +5,6 @@ from sqlalchemy.orm import Session
 from app.repositories.candidate_repo import CandidateRepository
 from app.resume_parser import extract_text_from_pdf
 from app.services.ai_service import ai_detect_domain_and_skills
-from app.supabase_client import upload_file_to_supabase
 from app.utils import logger
 from app.exceptions import ResourceNotFoundError, ValidationError
 from app.config import settings
@@ -46,20 +45,15 @@ class CandidateService:
         if not job:
             raise ResourceNotFoundError("Job profile not found")
 
-        # Try Supabase upload first if enabled
         unique_filename = f"{user_id}_{uuid4().hex}.pdf"
-        resume_url = None
-        if settings.ENABLE_SUPABASE:
-            resume_url = upload_file_to_supabase(file_bytes, unique_filename)
         
-        # Fallback to local storage if Supabase is disabled or failed
-        if not resume_url:
-            upload_dir = "uploads"
-            os.makedirs(upload_dir, exist_ok=True)
-            file_path = os.path.join(upload_dir, unique_filename)
-            with open(file_path, "wb") as f:
-                f.write(file_bytes)
-            resume_url = file_path # Relative local path
+        # Local storage logic
+        upload_dir = "uploads"
+        os.makedirs(upload_dir, exist_ok=True)
+        file_path = os.path.join(upload_dir, unique_filename)
+        with open(file_path, "wb") as f:
+            f.write(file_bytes)
+        resume_url = f"uploads/{unique_filename}" # Relative local path
 
         # Create/Update Candidate
         candidate = self.repo.get_candidate_by_user_job(user_id, job_id)

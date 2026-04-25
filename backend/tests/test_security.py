@@ -38,18 +38,20 @@ def test_invalid_signature_raises_401():
     tampered_token = token[:-5] + "abcde"
     assert decode_token(tampered_token) is None
 
-def test_password_hash_and_verify_roundtrip():
+@pytest.mark.asyncio
+async def test_password_hash_and_verify_roundtrip():
     """Verify hashing consistency."""
     password = "StrongPassword123!"
-    hashed = get_password_hash(password)
-    assert verify_password(password, hashed) is True
+    hashed = await get_password_hash(password)
+    assert await verify_password(password, hashed) is True
     assert password != hashed
 
-def test_wrong_password_returns_false():
+@pytest.mark.asyncio
+async def test_wrong_password_returns_false():
     """Verify negative password check."""
     password = "Correct123"
-    hashed = get_password_hash(password)
-    assert verify_password("Wrong123", hashed) is False
+    hashed = await get_password_hash(password)
+    assert await verify_password("Wrong123", hashed) is False
 
 def test_admin_credentials_not_created_on_startup():
     """Verify that main.py does not contain hardcoded credentials logic."""
@@ -62,12 +64,12 @@ def test_admin_credentials_not_created_on_startup():
 
 def test_metrics_endpoint_returns_401_without_token(client):
     """Verify security perimeter for internal metrics."""
-    response = client.get("/metrics")
+    response = client.get("/api/admin/cache-metrics")
     assert response.status_code == 401
 
 def test_metrics_endpoint_returns_200_with_admin_token(client, admin_token):
     """Verify authorized access to metrics."""
     headers = {"Authorization": f"Bearer {admin_token}"}
-    response = client.get("/metrics", headers=headers)
+    response = client.get("/api/admin/cache-metrics", headers=headers)
     assert response.status_code == 200
-    assert "total_users" in response.json()
+    assert "hits" in response.json()

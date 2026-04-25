@@ -33,10 +33,12 @@ export default function MyApplications() {
     queryFn: async () => api.get('/candidate/my-applications')
   })
 
-  const filteredApps = applications?.filter(app => 
-    app.job?.title?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    app.job?.department?.toLowerCase().includes(searchTerm.toLowerCase())
-  )
+  const filteredApps = applications?.filter(app => {
+    const title = app.job_title || app.job?.title || '';
+    const dept = app.job?.department || '';
+    return title.toLowerCase().includes(searchTerm.toLowerCase()) || 
+           dept.toLowerCase().includes(searchTerm.toLowerCase());
+  })
 
   return (
     <Layout>
@@ -96,15 +98,15 @@ export default function MyApplications() {
                           <ExternalLink size={18} />
                         </div>
                         <div>
-                          <p className="font-bold text-slate-900">{app.job?.title}</p>
-                          <p className="text-xs text-slate-500 font-medium uppercase tracking-wider">{app.job?.department}</p>
+                          <p className="font-bold text-slate-900">{app.job_title || app.job?.title}</p>
+                          <p className="text-xs text-slate-500 font-medium uppercase tracking-wider">{app.job_department || app.job?.department || 'General'}</p>
                         </div>
                       </div>
                     </td>
                     <td className="px-8 py-6">
                        <div className="flex items-center gap-2 text-sm text-slate-600 font-medium">
                           <Calendar size={14} className="text-slate-400" />
-                          {format(new Date(app.created_at), 'MMM dd, yyyy')}
+                          {format(new Date(app.applied_at || app.created_at), 'MMM dd, yyyy')}
                        </div>
                     </td>
                     <td className="px-8 py-6 text-center">

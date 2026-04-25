@@ -107,7 +107,10 @@ export default function AdminUsers() {
                     <td colSpan="4" className="px-6 py-12 text-center">
                       <Users size={48} className="mx-auto text-red-200 mb-4" />
                       <p className="text-red-500 font-medium mb-2">Unable to load user list</p>
-                      <p className="text-slate-400 text-sm">We could not retrieve the user directory. Please check your connection and try again.</p>
+                      <p className="text-slate-400 text-sm mb-4">We could not retrieve the user directory. Please check your connection and try again.</p>
+                      <button onClick={() => queryClient.invalidateQueries(['admin-users'])} className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-sm font-medium transition-colors">
+                        Retry Loading
+                      </button>
                     </td>
                   </tr>
                 ) : filteredUsers?.map((user) => (

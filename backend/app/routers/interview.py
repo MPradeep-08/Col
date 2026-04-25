@@ -121,10 +121,8 @@ async def get_candidate_questions(
     current_user: User = Depends(require_role(["candidate", "admin", "hr"]))
 ):
     """Returns interview questions for a specific candidate."""
-    if current_user.role == "candidate" and current_user.id != candidate_id:
-        # Check if the candidate has a profile and if its user_id matches
-        # Actually, the parameter is candidate_id (from Candidate table), not user_id.
-        # Let's check the mapping.
+    if current_user.role == "candidate":
+        # Must verify this candidate belongs to the current user
         candidate = await db.get(Candidate, candidate_id)
         if not candidate or candidate.user_id != current_user.id:
             raise HTTPException(status_code=403, detail="Access denied to this interview")
@@ -198,7 +196,15 @@ async def submit_interview_answers(
     eval_data = await ai_evaluate_interview(questions, answers_list)
     
     interview.ai_feedback = eval_data.get("feedback", "")
-    interview.score = float(eval_data.get("score", 0.0))
+    
+    raw_score = eval_data.get("score", 0.0)
+    try:
+        if isinstance(raw_score, str):
+            raw_score = raw_score.replace("%", "").split("/")[0].strip()
+        interview.score = float(raw_score)
+    except (ValueError, TypeError):
+        interview.score = 0.0
+        
     interview.status = "completed"
     
     await db.commit()

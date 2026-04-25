@@ -91,7 +91,7 @@ export default function MyInterviews() {
                         <td className="px-8 py-6 text-right">
                            {int.id ? (
                              <Link 
-                               to={`/interview/${user?.candidate_id || user?.id}`}
+                               to={`/interview/${int.candidate_id || user?.candidate_id}`}
                                className="p-2.5 bg-blue-600 text-white rounded-xl font-bold hover:bg-blue-500 transition-all shadow-lg shadow-blue-600/20 inline-block"
                                title="Join Interview"
                              >

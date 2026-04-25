@@ -27,7 +27,7 @@ def test_oversized_pdf_rejected_before_save(client, candidate_token):
     """Test router level check for file size (simulated)."""
     large_file = b"0" * (6 * 1024 * 1024)  # 6MB
     response = client.post(
-        "/candidate/apply",
+        "/api/candidate/upload-resume",
         data={"job_id": 1},
         files={"resume": ("resume.pdf", large_file, "application/pdf")},
         headers={"Authorization": f"Bearer {candidate_token}"},
@@ -37,7 +37,7 @@ def test_oversized_pdf_rejected_before_save(client, candidate_token):
 def test_non_pdf_mime_type_rejected_with_400(client, candidate_token):
     """Verify strictly PDF uploads."""
     response = client.post(
-        "/candidate/apply",
+        "/api/candidate/upload-resume",
         data={"job_id": 1},
         files={"resume": ("resume.exe", b"malware", "application/x-msdownload")},
         headers={"Authorization": f"Bearer {candidate_token}"},
@@ -48,7 +48,7 @@ def test_path_traversal_filename_saved_as_uuid(client, candidate_token):
     """Verify filename sanitization."""
     target_file = "../../etc/passwd.pdf"
     response = client.post(
-        "/candidate/apply",
+        "/api/candidate/upload-resume",
         data={"job_id": 1},
         files={"resume": (target_file, b"%PDF-1.4 ", "application/pdf")},
         headers={"Authorization": f"Bearer {candidate_token}"},

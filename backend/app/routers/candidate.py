@@ -6,7 +6,7 @@ from app.database import get_db
 from app.models import Candidate, User, Application, Job, Interview, AuditLog
 from app.dependencies import get_current_user, require_role
 from app.schemas import CandidateResponse, CandidateProfileUpdate, ApplicationResponse, JobResponse
-from app.supabase_client import upload_file
+from app.services.storage_service import upload_file
 from app.resume_parser import parse_resume
 from app.services.ai_service import ai_score_resume, ai_evaluate_interview
 from typing import List

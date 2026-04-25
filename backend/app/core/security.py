@@ -66,6 +66,13 @@ def verify_token(token: str) -> dict:
             detail="Invalid or expired token",
         )
 
+def decode_token(token: str) -> Optional[dict]:
+    """Decodes a JWT token without raising exceptions. Returns None on failure."""
+    try:
+        return jwt.decode(token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
+    except JWTError:
+        return None
+
 async def get_current_user(request: Request, db: AsyncSession = Depends(get_db)) -> User:
     """
     Dependency to get the currently authenticated user from cookies.

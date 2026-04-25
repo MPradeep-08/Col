@@ -4,7 +4,7 @@ import asyncio
 import sys
 sys.path.insert(0, '.')
 
-from app.database import AsyncSessionLocal, engine
+from app.database import AsyncSessionLocal, async_engine as engine
 from app.models import User, Base
 from sqlalchemy import select, text
 

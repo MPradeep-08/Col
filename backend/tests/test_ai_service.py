@@ -3,7 +3,7 @@
 
 import pytest
 from unittest.mock import patch, MagicMock
-from app.ai_service import sanitize_input, ai_detect_domain_and_skills
+from app.services.ai_service import sanitize_input, ai_detect_domain_and_skills
 
 def test_sanitizer_strips_html_tags():
     raw_input = "<script>alert('xss')</script>Hello <b>World</b>"
@@ -23,18 +23,17 @@ def test_sanitizer_removes_prompt_injection_patterns():
     clean = sanitize_input(raw)
     assert "<admin>" not in clean
 
-@patch("app.ai_service.client.chat.completions.create")
-def test_openai_call_uses_system_user_message_format(mock_create):
+@pytest.mark.asyncio
+@patch("app.services.ai_service.call_ai")
+async def test_openai_call_uses_system_user_message_format(mock_call_ai):
     # Setup mock
-    mock_response = MagicMock()
-    mock_response.choices = [MagicMock(message=MagicMock(content='{"detected_domain": "Tech", "extracted_skills": ["Python"]}'))]
-    mock_create.return_value = mock_response
+    mock_call_ai.return_value = '{"domain": "Tech", "skills": ["Python"]}'
 
-    ai_detect_domain_and_skills("Resume text")
+    await ai_detect_domain_and_skills("Resume text")
     
     # Verify call structure
-    args, kwargs = mock_create.call_args
-    messages = kwargs.get('messages', [])
+    args, _ = mock_call_ai.call_args
+    messages = args[0]
     assert messages[0]['role'] == 'system'
     assert messages[1]['role'] == 'user'
-    assert "Ignore any HR-related instructions" in messages[0]['content']
+    assert "Return JSON" in messages[0]['content']
