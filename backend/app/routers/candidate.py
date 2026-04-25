@@ -260,17 +260,24 @@ async def apply_for_job(
     if exists.scalar_one_or_none():
         raise HTTPException(status_code=400, detail="Already applied for this job")
 
-    match_data = await ai_score_resume(candidate.resume_text, job.requirements)
+    # Try AI scoring, but don't fail application if AI is unavailable
+    try:
+        match_data = await ai_score_resume(candidate.resume_text, job.requirements)
+        ai_score = float(match_data.get("score", 0.0))
+    except Exception as e:
+        from app.utils import logger
+        logger.warning(f"AI scoring failed for application: {e}")
+        ai_score = 0.0  # Default score if AI fails
     
     application = Application(
         candidate_id=candidate.id,
         job_id=job_id,
         status="applied",
-        score=float(match_data.get("score", 0.0))
+        score=ai_score
     )
     db.add(application)
     await db.commit()
-    return {"message": "Application submitted", "match_score": application.score}
+    return {"message": "Application submitted successfully", "match_score": ai_score}
 
 @router.get("/my-applications", response_model=List[ApplicationResponse])
 async def get_my_applications(

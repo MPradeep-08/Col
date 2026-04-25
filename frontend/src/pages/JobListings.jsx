@@ -50,33 +50,41 @@ export default function JobListings() {
       toast.success('Application submitted! Tracking details are now available in My Applications.')
     },
     onError: (err) => {
-       const detail = err.response?.data?.detail
-       if (detail === "Please upload your resume first") {
+       // API interceptor returns message string directly, not error object
+       const errorMessage = typeof err === 'string' ? err : err.message || 'Application failed';
+       
+       if (errorMessage === "Please upload your resume first" || errorMessage.includes("upload your resume")) {
          toast.error(
            <div className="flex flex-col gap-2">
-             <span>Please upload your resume first.</span>
-             <Link to="/candidate/resume" className="text-blue-600 underline font-bold">Go to Resume Upload</Link>
+             <span>⚠️ Please upload your resume first to apply</span>
+             <Link to="/candidate/resume" className="text-blue-600 underline font-bold">Go to Resume Upload →</Link>
+           </div>,
+           { duration: 6000 }
+         )
+       } else if (errorMessage.includes('Already applied') || errorMessage.includes('already applied')) {
+         toast.error(
+           <div className="flex flex-col gap-2">
+             <span>✓ You have already applied for this job</span>
+             <Link to="/candidate/applications" className="text-blue-600 underline font-bold">View My Applications →</Link>
            </div>,
            { duration: 5000 }
          )
-       } else if (detail?.includes('Already applied') || detail?.includes('already applied')) {
+       } else if (errorMessage.includes('Job not found') || errorMessage.includes('inactive')) {
          toast.error(
-           <div className="flex flex-col gap-2">
-             <span>⚠️ You have already applied for this job</span>
-             <Link to="/candidate/applications" className="text-blue-600 underline font-bold">View My Applications</Link>
-           </div>,
-           { duration: 5000 }
-         )
-       } else if (detail?.includes('resume')) {
-         toast.error(
-           <div className="flex flex-col gap-2">
-             <span>⚠️ Resume required to apply</span>
-             <Link to="/candidate/resume" className="text-blue-600 underline font-bold">Upload Resume Now</Link>
+           <div>
+             <span>⚠️ {errorMessage}</span>
            </div>,
            { duration: 5000 }
          )
        } else {
-         toast.error(detail || 'Application failed. Please try again.')
+         // Show the actual error message from backend
+         toast.error(
+           <div className="flex flex-col gap-1">
+             <span className="font-semibold">Application Error</span>
+             <span className="text-sm opacity-90">{errorMessage}</span>
+           </div>,
+           { duration: 5000 }
+         )
        }
     },
     onSettled: () => {

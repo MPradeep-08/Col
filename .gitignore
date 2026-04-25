@@ -48,12 +48,18 @@ Thumbs.db
 .pydevproject
 .settings/
 
+# Test Artifacts (Playwright/Vitest/etc)
+**/test-results/
+**/playwright-report/
+**/blob-report/
+**/playwright/.cache/
+
 # Project Specific
 uploads/
 !uploads/.gitkeep
 frontend/public/samples/
 
-# Temp/Diagnostic Files (Ignore specifically, don't use broad *.txt if possible)
+# Temp/Diagnostic Files
 cand_results.txt
 final_results.txt
 audit_diag.txt
