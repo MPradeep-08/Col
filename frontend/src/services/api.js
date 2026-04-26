@@ -40,7 +40,7 @@ api.interceptors.response.use(
     // Auth Refresh logic
     const originalRequest = error.config;
     // Prevent infinite loop if refresh itself fails OR if this is already a retry
-    if (error.response.status === 401 && !originalRequest._retry && !originalRequest.url.includes('/auth/refresh')) {
+    if (error.response.status === 401 && !originalRequest._retry && !originalRequest.url.includes('/auth/refresh') && !originalRequest.url.includes('/auth/login')) {
       originalRequest._retry = true;
       try {
         await api.post('/auth/refresh');

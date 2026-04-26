@@ -161,6 +161,14 @@ async def update_application_status(
     db: AsyncSession = Depends(get_db)
 ):
     """Updates application status: applied/reviewing/accepted/rejected."""
+    # Validate status is one of the allowed values before touching the DB
+    allowed_statuses = ['applied', 'reviewing', 'accepted', 'rejected']
+    if status not in allowed_statuses:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Invalid status. Must be one of: {', '.join(allowed_statuses)}"
+        )
+
     query = (
         select(Application, Job, Candidate)
         .join(Job, Application.job_id == Job.id)

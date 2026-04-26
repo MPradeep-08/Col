@@ -63,9 +63,11 @@ export default function MyInterviews() {
                     </tr>
                  </thead>
                  <tbody className="divide-y divide-slate-100">
-                    {isLoading ? (
-                      [1, 2, 3].map(i => <tr key={i} className="animate-pulse h-20 bg-slate-50/50"></tr>)
-                    ) : (interviews || Array(3).fill({})).map((int, i) => (
+                     {isLoading ? (
+                       [1, 2, 3].map(i => <tr key={i} className="animate-pulse h-20 bg-slate-50/50"><td colSpan={4} className="h-20"></td></tr>)
+                     ) : !interviews || interviews.length === 0 ? (
+                       <tr><td colSpan={4} className="px-8 py-16 text-center text-slate-400 font-medium">No interviews scheduled yet.</td></tr>
+                     ) : interviews.map((int, i) => (
                       <tr key={int.id || i} className="hover:bg-slate-50/50 transition-colors group">
                         <td className="px-8 py-6">
                            <div className="flex items-center gap-3">
@@ -73,10 +75,10 @@ export default function MyInterviews() {
                                  <Video size={18} />
                               </div>
                               <div>
-                                 <p className="font-bold text-slate-900">{int.job?.title || 'Senior Software Engineer'}</p>
-                                 <p className="text-xs text-slate-500 font-medium tracking-wider uppercase flex items-center gap-1">
-                                    <User size={10} /> {int.interviewer || 'Assigning...'}
-                                 </p>
+                                  <p className="font-bold text-slate-900">{int.job?.title || 'General Interview'}</p>
+                                  <p className="text-xs text-slate-500 font-medium tracking-wider uppercase flex items-center gap-1">
+                                     <User size={10} /> {int.interviewer || 'To be assigned'}
+                                  </p>
                               </div>
                            </div>
                         </td>
@@ -89,16 +91,20 @@ export default function MyInterviews() {
                            <StatusBadge status={int.status || 'scheduled'} />
                         </td>
                         <td className="px-8 py-6 text-right">
-                           {int.id ? (
+                           {int.id && int.status !== 'completed' ? (
                              <Link 
-                               to={`/interview/${int.candidate_id || user?.candidate_id}`}
+                               to={`/interview/${int.id}`}
                                className="p-2.5 bg-blue-600 text-white rounded-xl font-bold hover:bg-blue-500 transition-all shadow-lg shadow-blue-600/20 inline-block"
                                title="Join Interview"
                              >
                                 <ExternalLink size={18} />
                              </Link>
+                           ) : int.status === 'completed' ? (
+                             <div className="flex flex-col items-end gap-1">
+                               <span className="text-xs font-bold text-emerald-600 bg-emerald-50 px-3 py-1 rounded-lg">Score: {int.score ? `${Math.round(int.score)}%` : 'N/A'}</span>
+                             </div>
                            ) : (
-                             <button className="p-2.5 bg-slate-100 text-slate-400 rounded-xl font-bold cursor-not-allowed">
+                             <button className="p-2.5 bg-slate-100 text-slate-400 rounded-xl font-bold cursor-not-allowed" disabled>
                                 <ExternalLink size={18} />
                              </button>
                            )}

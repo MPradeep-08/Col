@@ -192,11 +192,10 @@ export default function CandidateDashboard() {
                {jobsLoading ? (
                  [1, 2].map(i => <div key={i} className="h-20 bg-slate-50 animate-pulse rounded-2xl" />)
                ) : jobs?.slice(0, 2).map((job) => {
-                 const mockScore = Math.floor(85 + (job.id % 15)) // Mock match score
                  return (
                  <div key={job.id} onClick={() => navigate('/candidate/jobs')} className="p-4 bg-white border border-slate-200 rounded-2xl hover:border-purple-500 transition-all cursor-pointer group">
                    <div className="flex items-center justify-between mb-2">
-                     <span className="text-[10px] font-bold px-2 py-0.5 bg-purple-50 text-purple-600 rounded-full uppercase">{mockScore}% Match</span>
+                     <span className="text-[10px] font-bold px-2 py-0.5 bg-blue-50 text-blue-600 rounded-full uppercase">New Posting</span>
                      <ArrowRight size={14} className="text-slate-300 group-hover:text-purple-500 transition-all" />
                    </div>
                    <p className="font-bold text-slate-900 text-sm">{job.title}</p>

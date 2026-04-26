@@ -26,19 +26,38 @@ export default function ResumeUpload() {
 
   const handleFileChange = (e) => {
     const selected = e.target.files[0]
+    if (!selected) return
+
     const allowedTypes = [
       'application/pdf',
       'application/msword',
       'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
     ]
-    if (selected && allowedTypes.includes(selected.type)) {
-      setFile(selected)
-      setError('')
-      toast.success(`${selected.name} selected`)
-    } else if (selected) {
+
+    // File type check
+    if (!allowedTypes.includes(selected.type)) {
       setError('Please select a valid PDF or Word (DOC/DOCX) file.')
-      toast.error('Invalid file type')
+      toast.error('Invalid file type — only PDF or DOCX accepted.')
+      return
     }
+
+    // File size check: max 5 MB (mirrors backend guard)
+    const MAX_SIZE = 5 * 1024 * 1024
+    if (selected.size > MAX_SIZE) {
+      setError(`File is too large (${(selected.size / 1024 / 1024).toFixed(1)} MB). Maximum allowed size is 5 MB.`)
+      toast.error('File too large — maximum size is 5 MB.')
+      return
+    }
+
+    if (selected.size === 0) {
+      setError('The selected file appears to be empty. Please choose a different file.')
+      toast.error('Empty file selected.')
+      return
+    }
+
+    setFile(selected)
+    setError('')
+    toast.success(`${selected.name} selected`)
   }
 
   const handleUpload = async () => {

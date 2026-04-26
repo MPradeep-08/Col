@@ -20,9 +20,12 @@ export default function AdminUsers() {
 
   const updateRoleMutation = useMutation({
     mutationFn: async ({ id, role }) => api.put(`/admin/users/${id}/role`, { role }),
-    onSuccess: () => {
+    onSuccess: (_, variables) => {
       queryClient.invalidateQueries(['admin-users'])
-      toast.success(`User role updated to ${role}`)
+      toast.success(`User role updated to ${variables.role}`)
+    },
+    onError: (err) => {
+      toast.error(err?.response?.data?.detail || 'Failed to update role')
     }
   })
 
@@ -129,7 +132,12 @@ export default function AdminUsers() {
                     <td className="px-6 py-4">
                       <select 
                         value={user.role}
-                        onChange={(e) => updateRoleMutation.mutate({ id: user.id, role: e.target.value })}
+                        onChange={(e) => {
+                          const newRole = e.target.value;
+                          if (newRole === user.role) return;
+                          if (!confirm(`Change ${user.full_name}'s role from "${user.role}" to "${newRole}"? This will immediately affect their access.`)) return;
+                          updateRoleMutation.mutate({ id: user.id, role: newRole })
+                        }}
                         className={`text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider outline-none border-none cursor-pointer ${
                           user.role === 'admin' ? 'bg-indigo-50 text-indigo-600' :
                           user.role === 'hr' ? 'bg-pink-50 text-pink-600' :

@@ -13,11 +13,25 @@ export default function PasswordReset() {
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState('');
 
+  // Password strength rules — mirrors the backend PasswordResetConfirm validator
+  const passwordRules = [
+    { label: 'At least 8 characters', check: (p) => p.length >= 8 },
+    { label: 'At least one uppercase letter', check: (p) => /[A-Z]/.test(p) },
+    { label: 'At least one number', check: (p) => /[0-9]/.test(p) },
+    { label: 'Passwords match', check: (p) => p === confirmPassword && p !== '' },
+  ];
+
   const handleConfirm = async (e) => {
     e.preventDefault();
-    if (password !== confirmPassword) {
-      setError("Passwords do not match");
-      return;
+
+    // Client-side strength check before sending to API
+    for (const rule of passwordRules) {
+      if (!rule.check(password)) {
+        setError(rule.label === 'Passwords match'
+          ? 'Passwords do not match'
+          : `Password requirement not met: ${rule.label}`);
+        return;
+      }
     }
 
     setLoading(true);
@@ -27,7 +41,8 @@ export default function PasswordReset() {
       setSuccess(true);
       setTimeout(() => navigate('/login'), 3000);
     } catch (err) {
-      setError(typeof err === 'string' ? err : "Reset failed. Token might be invalid or expired.");
+      const detail = err?.response?.data?.detail;
+      setError(typeof detail === 'string' ? detail : 'Reset failed. Token might be invalid or expired.');
     } finally {
       setLoading(false);
     }
@@ -81,19 +96,24 @@ export default function PasswordReset() {
                 <input
                   type="password"
                   required
+                  minLength={8}
                   placeholder="••••••••"
                   value={password}
                   onChange={e => setPassword(e.target.value)}
-                  style={{
-                    width: '100%',
-                    height: '44px',
-                    padding: '0 16px',
-                    border: '1px solid #E2E8F0',
-                    borderRadius: '8px',
-                    fontSize: '14px',
-                    outline: 'none'
-                  }}
+                  style={{ width: '100%', height: '44px', padding: '0 16px', border: '1px solid #E2E8F0', borderRadius: '8px', fontSize: '14px', outline: 'none' }}
                 />
+                {/* Live password strength indicators */}
+                <div style={{ marginTop: '10px', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px' }}>
+                  {passwordRules.slice(0, 3).map((rule, i) => {
+                    const ok = rule.check(password);
+                    return (
+                      <div key={i} style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '11px', color: ok ? '#059669' : '#94A3B8', fontWeight: '600' }}>
+                        <span>{ok ? '✓' : '○'}</span>
+                        {rule.label}
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
               <div>
                 <label style={{ display: 'block', fontSize: '13px', fontWeight: '500', color: '#475569', marginBottom: '6px' }}>Confirm New Password</label>

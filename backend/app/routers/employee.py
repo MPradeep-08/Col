@@ -4,7 +4,7 @@ from sqlalchemy import select
 from app.database import get_db
 from app.models import Employee, User, LeaveRequest, AuditLog
 from app.dependencies import get_current_user, require_role
-from app.schemas import OnboardEmployeeRequest
+from app.schemas import OnboardEmployeeRequest, LeaveRequestCreate
 from typing import List, Optional
 from datetime import datetime, timedelta
 import json
@@ -79,7 +79,8 @@ async def get_org_chart(
     db: AsyncSession = Depends(get_db)
 ):
     """Returns organization chart data."""
-    result = await db.execute(select(Employee))
+    from sqlalchemy.orm import selectinload
+    result = await db.execute(select(Employee).options(selectinload(Employee.user)))
     employees = result.scalars().all()
     
     return {
@@ -241,27 +242,66 @@ async def update_employee_admin(
     if not employee:
         raise HTTPException(status_code=404, detail="Employee not found")
 
+    # Only allow mutation of safe, known fields — never let arbitrary keys be set
+    allowed_fields = {'department', 'position', 'salary'}
     for key, value in payload.items():
-        if hasattr(employee, key):
-            setattr(employee, key, value)
+        if key not in allowed_fields:
+            # Silently skip unknown fields rather than raising, to keep API flexible
+            continue
+        if key == 'salary':
+            # Salary must be a positive number
+            try:
+                value = float(value)
+            except (TypeError, ValueError):
+                raise HTTPException(status_code=400, detail="Salary must be a valid number")
+            if value <= 0:
+                raise HTTPException(status_code=400, detail="Salary must be greater than zero")
+        if key in ('department', 'position') and isinstance(value, str):
+            value = value.strip()
+            if not value:
+                raise HTTPException(status_code=400, detail=f"{key.capitalize()} cannot be empty")
+        setattr(employee, key, value)
 
     await db.commit()
     return {"message": "Employee updated"}
 
 @router.post("/leave/request")
 async def request_leave(
-    payload: dict,
+    payload: LeaveRequestCreate,
     current_user: User = Depends(require_role(["employee"])),
     db: AsyncSession = Depends(get_db)
 ):
     """Submits a leave request."""
+    # end >= start validated by schema; past-date also validated by schema
+    if payload.end_date < payload.start_date:
+        raise HTTPException(status_code=400, detail="End date cannot be before start date")
+        
     result = await db.execute(select(Employee).where(Employee.user_id == current_user.id))
     employee = result.scalar_one_or_none()
     if not employee:
         raise HTTPException(status_code=404, detail="Employee record not found")
 
-    start = datetime.fromisoformat(payload["start_date"])
-    end = datetime.fromisoformat(payload["end_date"])
+    # Check for overlapping pending/approved leave requests for this employee
+    from sqlalchemy import and_, or_
+    overlap = await db.execute(
+        select(LeaveRequest).where(
+            and_(
+                LeaveRequest.employee_id == employee.id,
+                LeaveRequest.status.in_(['pending', 'approved']),
+                # Overlap condition: existing leave starts before new end AND ends after new start
+                LeaveRequest.start_date <= payload.end_date,
+                LeaveRequest.end_date >= payload.start_date
+            )
+        )
+    )
+    if overlap.scalar_one_or_none():
+        raise HTTPException(
+            status_code=400,
+            detail="You already have a pending or approved leave request overlapping this period"
+        )
+
+    start = payload.start_date
+    end = payload.end_date
 
     working_days = 0
     curr = start
@@ -272,11 +312,11 @@ async def request_leave(
 
     leave_req = LeaveRequest(
         employee_id=employee.id,
-        leave_type=payload["leave_type"],
+        leave_type=payload.leave_type,
         start_date=start,
         end_date=end,
         working_days=working_days,
-        reason=payload.get("reason"),
+        reason=payload.reason,
         status="pending"
     )
     db.add(leave_req)

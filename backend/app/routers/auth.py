@@ -3,7 +3,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 from app.database import get_db
 from app.models import User, AuditLog
-from app.schemas import RegisterRequest, LoginRequest, TokenResponse, UserResponse
+from app.schemas import RegisterRequest, LoginRequest, TokenResponse, UserResponse, PasswordResetRequest, PasswordResetConfirm
 from app.utils import logger, log_audit
 from app.config import settings
 from app.core.security import (
@@ -94,6 +94,7 @@ async def login(payload: LoginRequest, response: Response, db: AsyncSession = De
         httponly=True,
         secure=settings.ENVIRONMENT == "production",
         samesite="lax",
+        path="/",
         max_age=settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60
     )
     response.set_cookie(
@@ -102,6 +103,7 @@ async def login(payload: LoginRequest, response: Response, db: AsyncSession = De
         httponly=True,
         secure=settings.ENVIRONMENT == "production",
         samesite="lax",
+        path="/",
         max_age=settings.REFRESH_TOKEN_EXPIRE_DAYS * 24 * 3600
     )
     
@@ -143,6 +145,7 @@ async def refresh(request: Request, response: Response, db: AsyncSession = Depen
             httponly=True,
             secure=settings.ENVIRONMENT == "production",
             samesite="lax",
+            path="/",
             max_age=settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60
         )
         return {"status": "success"}
@@ -167,55 +170,59 @@ async def logout(response: Response, request: Request, db: AsyncSession = Depend
         except Exception:
             pass # Ignore errors during audit logging for logout
             
-    response.delete_cookie("access_token")
-    response.delete_cookie("refresh_token")
+    response.delete_cookie("access_token", path="/")
+    response.delete_cookie("refresh_token", path="/")
     return {"message": "Logged out"}
 
 @router.post("/reset-password-request")
-async def reset_password_request(payload: dict, db: AsyncSession = Depends(get_db)):
-    """Handles password reset request. In a real app, this sends an email."""
-    email = payload.get("email")
-    result = await db.execute(select(User).where(User.email == email))
+@limiter.limit("5/minute")  # Strict rate-limit to prevent email enumeration abuse
+async def reset_password_request(request: Request, payload: PasswordResetRequest, db: AsyncSession = Depends(get_db)):
+    """Handles password reset request — always returns success to prevent user enumeration."""
+    result = await db.execute(select(User).where(User.email == payload.email))
     user = result.scalar_one_or_none()
     
+    # Always return success regardless of whether email is found (anti-enumeration)
     if not user:
-        # Return success even if email not found to prevent user enumeration
         return {"message": "Recovery protocol initiated. Check email if registered."}
         
-    import secrets
-    token = secrets.token_urlsafe(32)
-    # Store token in DB (omitting full persistence logic for brevity, but model exists)
+    import secrets, hashlib
+    raw_token = secrets.token_urlsafe(32)
+    # Hash the token before storing so a DB leak doesn't expose valid reset links
+    token_hash = hashlib.sha256(raw_token.encode()).hexdigest()
     from app.models import PasswordResetToken
     reset_record = PasswordResetToken(
         user_id=user.id,
-        token_hash=token, # In real app, hash this
+        token_hash=token_hash,
         expires_at=datetime.utcnow() + timedelta(hours=1)
     )
     db.add(reset_record)
     await log_audit(db, user.id, "PWD_RESET_REQ", "user", user.id, "Password reset link generated")
     await db.commit()
     
-    logger.info(f"PASSWORD RESET TOKEN FOR {email}: {token}")
+    # In production this should be emailed. Log for dev convenience.
+    logger.info(f"PASSWORD RESET TOKEN FOR {payload.email}: {raw_token}")
     return {"message": "Recovery link dispatched."}
 
 @router.post("/reset-password-confirm")
-async def reset_password_confirm(payload: dict, db: AsyncSession = Depends(get_db)):
-    """Confirms password reset using token."""
-    token = payload.get("token")
-    new_password = payload.get("new_password")
+async def reset_password_confirm(payload: PasswordResetConfirm, db: AsyncSession = Depends(get_db)):
+    """Confirms password reset using token. Validates strength via schema before DB lookup."""
+    import hashlib
+    # Hash the submitted token to match stored hash
+    submitted_hash = hashlib.sha256(payload.token.encode()).hexdigest()
     
     from app.models import PasswordResetToken
     result = await db.execute(
         select(PasswordResetToken, User)
         .join(User, PasswordResetToken.user_id == User.id)
-        .where(PasswordResetToken.token_hash == token, PasswordResetToken.used_at == None)
+        .where(PasswordResetToken.token_hash == submitted_hash, PasswordResetToken.used_at == None)
     )
     record = result.first()
     if not record or record.PasswordResetToken.expires_at < datetime.utcnow():
         raise HTTPException(status_code=400, detail="Recovery link expired or invalid.")
         
     reset_token, user = record
-    user.hashed_password = await get_password_hash(new_password)
+    # new_password already validated by PasswordResetConfirm schema (strength + length)
+    user.hashed_password = await get_password_hash(payload.new_password)
     reset_token.used_at = datetime.utcnow()
     
     await log_audit(db, user.id, "PWD_RESET_CONFIRM", "user", user.id, "Password successfully reset")

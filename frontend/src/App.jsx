@@ -81,7 +81,7 @@ export default function App() {
             <Route path="/employee/org" element={<ProtectedRoute roles={['employee', 'admin', 'hr']}><EmployeeOrgChart /></ProtectedRoute>} />
             {/* Shared */}
             <Route path="/chatbot" element={<ProtectedRoute roles={['candidate', 'employee', 'hr', 'admin']}><Chatbot /></ProtectedRoute>} />
-            <Route path="/interview/:candidateId" element={<ProtectedRoute roles={['candidate', 'hr', 'admin']}><InterviewPage /></ProtectedRoute>} />
+            <Route path="/interview/:interviewId" element={<ProtectedRoute roles={['candidate', 'hr', 'admin']}><InterviewPage /></ProtectedRoute>} />
             
             <Route path="*" element={<NotFound />} />
           </Routes>

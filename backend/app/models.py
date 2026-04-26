@@ -88,6 +88,7 @@ class Interview(Base):
     confidence_level = Column(String, nullable=True)
     missing_skills = Column(Text, nullable=True)
     difficulty_level = Column(String, nullable=True)
+    notes = Column(Text, nullable=True)
     
     status = Column(String, default="scheduled") # scheduled, in_progress, completed, cancelled
     interview_type = Column(String, default="virtual")

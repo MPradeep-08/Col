@@ -114,13 +114,44 @@ async def manual_evaluate_interview_admin(
     await db.commit()
     return {"message": "Evaluation successful", "score": interview.score}
 
+@router.get("/v2/{interview_id}/questions")
+async def get_candidate_questions_v2(
+    interview_id: int,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_role(["candidate", "admin", "hr"]))
+):
+    """Returns interview questions for a specific interview ID."""
+    interview = await db.get(Interview, interview_id)
+    if not interview:
+        raise HTTPException(status_code=404, detail="Interview not found")
+        
+    if current_user.role == "candidate":
+        # Candidate must own this interview
+        candidate = await db.get(Candidate, interview.candidate_id)
+        if not candidate or candidate.user_id != current_user.id:
+            raise HTTPException(status_code=403, detail="Access denied to this interview")
+    
+    questions = json.loads(interview.questions_json) if interview.questions_json else []
+    if isinstance(questions, dict) and "questions" in questions:
+        questions = questions["questions"]
+        
+    return {
+        "interview_id": interview.id,
+        "questions": questions,
+        "difficulty": interview.difficulty_level or "Medium",
+        "ai_available": True if questions else False,
+        "status": interview.status,
+        "score": interview.score,
+        "ai_feedback": interview.ai_feedback
+    }
+
 @router.get("/questions/{candidate_id}")
 async def get_candidate_questions(
     candidate_id: int,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_role(["candidate", "admin", "hr"]))
 ):
-    """Returns interview questions for a specific candidate."""
+    """Returns interview questions for a specific candidate (Legacy - picks latest)."""
     if current_user.role == "candidate":
         # Must verify this candidate belongs to the current user
         candidate = await db.get(Candidate, candidate_id)
@@ -135,7 +166,6 @@ async def get_candidate_questions(
         return {"ai_available": False, "message": "No interview has been scheduled for you yet."}
     
     questions = json.loads(interview.questions_json) if interview.questions_json else []
-    # If it was stored as a dict in the old format, extract the list
     if isinstance(questions, dict) and "questions" in questions:
         questions = questions["questions"]
         
@@ -143,7 +173,8 @@ async def get_candidate_questions(
         "interview_id": interview.id,
         "questions": questions,
         "difficulty": "Medium",
-        "ai_available": True if questions else False
+        "ai_available": True if questions else False,
+        "status": interview.status
     }
 
 @router.post("/submit")
@@ -155,60 +186,87 @@ async def submit_interview_answers(
     """Submits interview answers and triggers AI evaluation."""
     interview_id = payload.get("interview_id")
     answers_dict = payload.get("answers_dict", {})
-    
+
+    # Guard: interview_id must be provided and a positive integer
+    if not interview_id or not isinstance(interview_id, int) or interview_id <= 0:
+        raise HTTPException(status_code=400, detail="A valid interview_id is required")
+
+    # Guard: answers must be a non-empty dict
+    if not answers_dict or not isinstance(answers_dict, dict):
+        raise HTTPException(status_code=400, detail="Answers cannot be empty")
+
     interview = await db.get(Interview, interview_id)
     if not interview:
         raise HTTPException(status_code=404, detail="Interview not found")
-        
+
     if current_user.role == "candidate":
         candidate = await db.get(Candidate, interview.candidate_id)
         if not candidate or candidate.user_id != current_user.id:
             raise HTTPException(status_code=403, detail="You can only submit your own interview")
-            
+
     if interview.status == "completed":
         raise HTTPException(status_code=400, detail="Interview already submitted")
-        
-    # Standardize answers to a list matching the questions order
+
+    # Guard: interview must have questions loaded
     questions_data = json.loads(interview.questions_json) if interview.questions_json else []
     if isinstance(questions_data, dict) and "questions" in questions_data:
         questions = questions_data["questions"]
     else:
         questions = questions_data
-        
+
+    if not questions:
+        raise HTTPException(status_code=400, detail="This interview has no questions. Contact HR to regenerate questions.")
+
     answers_list = []
     for q in questions:
         # Support both 'question' and 'question_text' keys, and strip whitespace for robust matching
         q_text = (q.get("question") or q.get("question_text") if isinstance(q, dict) else q)
-        if q_text: q_text = q_text.strip()
-        
-        # Try to find the answer in the dict using stripped keys
+        if q_text:
+            q_text = q_text.strip()
+
+        # Find the answer for this question; sanitize the answer text to prevent XSS/injection
         ans = ""
         for k, v in answers_dict.items():
             if k and k.strip() == q_text:
-                ans = v
+                # Sanitize: strip HTML tags from answer text
+                ans = escape(str(v).strip()) if v else ""
                 break
         answers_list.append(ans)
 
-    # Save raw answers
+    # Save raw (sanitized) answers
     interview.answers_json = json.dumps(answers_list)
-    
+
     # Trigger AI Evaluation
     eval_data = await ai_evaluate_interview(questions, answers_list)
-    
-    interview.ai_feedback = eval_data.get("feedback", "")
-    
-    raw_score = eval_data.get("score", 0.0)
+    interview.ai_feedback = eval_data.get("feedback", eval_data.get("Explanation", ""))
+
+    # Robust score extraction (handle casing and string formats)
+    raw_score = eval_data.get("score", eval_data.get("Score", eval_data.get("rating", 0.0)))
     try:
         if isinstance(raw_score, str):
-            raw_score = raw_score.replace("%", "").split("/")[0].strip()
-        interview.score = float(raw_score)
+            # Extract number from strings like "85%" or "85/100"
+            import re
+            match = re.search(r"(\d+)", raw_score)
+            if match:
+                raw_score = match.group(1)
+        interview.score = max(0.0, min(100.0, float(raw_score)))
     except (ValueError, TypeError):
         interview.score = 0.0
-        
+
     interview.status = "completed"
     
-    await db.commit()
+    # Automatically progress candidate and application status to 'interviewed'
+    candidate = await db.get(Candidate, interview.candidate_id)
+    if candidate and candidate.status != "hired":
+        candidate.status = "interviewed"
     
+    if interview.application_id:
+        application = await db.get(Application, interview.application_id)
+        if application and application.status in ["applied", "reviewing"]:
+            application.status = "interviewed"
+
+    await db.commit()
+
     return {
         "ai_score": interview.score,
         "confidence": eval_data.get("confidence", "High"),

@@ -110,32 +110,44 @@ async def get_candidate_interviews(
     current_user: User = Depends(require_role(["candidate", "admin", "hr"])),
     db: AsyncSession = Depends(get_db)
 ):
-    """Returns candidate's scheduled interviews."""
+    """Returns candidate's scheduled interviews with job and interviewer details."""
     result = await db.execute(select(Candidate).where(Candidate.user_id == current_user.id))
     candidate = result.scalar_one_or_none()
     
     if not candidate:
         return []
     
-    # Query interviews for this candidate
+    # Use LEFT OUTER JOIN so interviews without a linked job still appear
     interviews_result = await db.execute(
-        select(Interview, Job).join(Job, Interview.job_id == Job.id)
+        select(Interview, Job, User)
+        .outerjoin(Job, Interview.job_id == Job.id)
+        .outerjoin(User, Interview.interviewer_id == User.id)
         .where(Interview.candidate_id == candidate.id)
+        .order_by(Interview.scheduled_at.desc())
     )
-    interviews = interviews_result.all()
-    
-    return [
-        {
-            "id": inter.Interview.id,
-            "scheduled_at": inter.Interview.scheduled_at.isoformat() if inter.Interview.scheduled_at else None,
-            "status": inter.Interview.status,
+    rows = interviews_result.all()
+
+    # De-duplicate: one row per interview ID (outerjoin can multiply rows)
+    seen = set()
+    output = []
+    for row in rows:
+        interview, job, interviewer = row
+        if interview.id in seen:
+            continue
+        seen.add(interview.id)
+        output.append({
+            "id": interview.id,
+            "candidate_id": interview.candidate_id,
+            "scheduled_at": interview.scheduled_at.isoformat() if interview.scheduled_at else None,
+            "status": interview.status,
+            "score": interview.score,
+            "interviewer": interviewer.full_name if interviewer else None,
             "job": {
-                "id": inter.Job.id,
-                "title": inter.Job.title
-            }
-        }
-        for inter in interviews
-    ]
+                "id": job.id,
+                "title": job.title
+            } if job else None
+        })
+    return output
 
 @router.get("/profile", response_model=CandidateResponse)
 async def get_candidate_profile(
@@ -204,8 +216,16 @@ async def upload_candidate_resume(
     """Uploads, parses and scores a resume."""
     if not file.filename.lower().endswith((".pdf", ".docx")):
         raise HTTPException(status_code=400, detail="Invalid file type. Only PDF and DOCX allowed.")
-    
+
     content = await file.read()
+
+    # Guard: reject files larger than 5 MB to prevent memory exhaustion
+    MAX_SIZE_BYTES = 5 * 1024 * 1024  # 5 MB
+    if len(content) > MAX_SIZE_BYTES:
+        raise HTTPException(status_code=400, detail="File too large. Maximum allowed size is 5 MB.")
+
+    if len(content) == 0:
+        raise HTTPException(status_code=400, detail="Uploaded file is empty. Please select a valid resume.")
     filename = f"resume_{current_user.id}_{uuid.uuid4().hex[:8]}{os.path.splitext(file.filename)[1]}"
     file_url = await upload_file(content, filename)
     
@@ -342,16 +362,30 @@ async def submit_interview_answers(
         raise HTTPException(status_code=400, detail="Interview not available or already submitted")
 
     answers = payload.get("answers", [])
+    # Guard: answers must be a non-empty list
+    if not answers or not isinstance(answers, list):
+        raise HTTPException(status_code=400, detail="Answers cannot be empty")
+
     questions = json.loads(interview.questions_json) if interview.questions_json else []
-    
+    if not questions:
+        raise HTTPException(status_code=400, detail="This interview has no questions. Contact HR.")
+
+    # Sanitize each answer string to prevent XSS before storing
+    from html import escape as html_escape
+    answers = [html_escape(str(a).strip()) if a else "" for a in answers]
+
     # AI Evaluation
     eval_data = await ai_evaluate_interview(questions, answers)
-    
+
     interview.answers_json = json.dumps(answers)
-    interview.score = float(eval_data.get("score", 0.0))
+    raw_score = eval_data.get("score", 0.0)
+    try:
+        interview.score = max(0.0, min(100.0, float(raw_score)))  # Clamp to [0, 100]
+    except (TypeError, ValueError):
+        interview.score = 0.0
     interview.ai_feedback = eval_data.get("feedback", "")
     interview.status = "completed"
     interview.completed_at = datetime.utcnow()
-    
+
     await db.commit()
     return {"message": "Interview submitted and evaluated", "score": interview.score}

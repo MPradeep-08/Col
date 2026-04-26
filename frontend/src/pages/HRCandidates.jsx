@@ -182,7 +182,19 @@ export default function HRCandidates() {
                     </td>
                     <td className="px-6 py-4 text-right">
                       <div className="flex items-center justify-end gap-3 opacity-0 group-hover:opacity-100 transition-opacity">
-                        <button className="p-2 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-all" title="View Resume" aria-label={`View resume for ${candidate.full_name}`}>
+                        <button 
+                          onClick={() => {
+                            if (candidate.resume_path) {
+                              const baseUrl = api.defaults.baseURL.replace(/\/api$/, '');
+                              window.open(baseUrl + '/' + candidate.resume_path, '_blank');
+                            } else {
+                              toast.error('No resume uploaded by this candidate');
+                            }
+                          }}
+                          className="p-2 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-all" 
+                          title="View Resume" 
+                          aria-label={`View resume for ${candidate.full_name}`}
+                        >
                           <FileText size={18} />
                         </button>
                         <Link 

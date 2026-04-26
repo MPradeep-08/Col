@@ -1,6 +1,6 @@
 from pydantic import BaseModel, EmailStr, Field, validator
 from typing import Optional, List, Any
-from datetime import datetime
+from datetime import datetime, timezone
 
 class RegisterRequest(BaseModel):
     full_name: str = Field(min_length=2, max_length=100)
@@ -58,16 +58,25 @@ class PasswordResetRequest(BaseModel):
     email: EmailStr
 
 class PasswordResetConfirm(BaseModel):
-    token: str
-    new_password: str
+    token: str = Field(min_length=1)
+    new_password: str = Field(min_length=8, max_length=100)
+
+    @validator('new_password')
+    def new_password_strength(cls, v):
+        if not any(c.isupper() for c in v):
+            raise ValueError('Password must contain at least one uppercase letter')
+        if not any(c.isdigit() for c in v):
+            raise ValueError('Password must contain at least one number')
+        return v
 
 class JobCreate(BaseModel):
-    title: str = Field(min_length=5, max_length=200)
-    description: str = Field(min_length=50)
-    requirements: str = Field(min_length=20)
+    title: str = Field(min_length=3, max_length=200)
+    description: str = Field(min_length=5)
+    requirements: str = Field(min_length=5)
     department: str = Field(min_length=2)
     location: str = Field(min_length=2)
-    salary_range: str = Field(min_length=3)
+    salary_range: str = Field(min_length=1)
+    is_active: Optional[bool] = True
 
 class JobResponse(BaseModel):
     id: int
@@ -96,15 +105,24 @@ class CandidateResponse(BaseModel):
         from_attributes = True
 
 class CandidateProfileUpdate(BaseModel):
-    full_name: str
+    full_name: str = Field(min_length=2)
     email: EmailStr
-    phone: Optional[str] = None
+    phone: Optional[str] = Field(None, pattern=r'^\+?1?\d{9,15}$')
 
 class UserUpdate(BaseModel):
     full_name: Optional[str] = None
     email: Optional[EmailStr] = None
     role: Optional[str] = None
     password: Optional[str] = Field(None, min_length=8)
+
+    @validator('role')
+    def valid_role(cls, v):
+        if v is None:
+            return v
+        allowed = ['admin', 'hr', 'candidate', 'employee']
+        if v not in allowed:
+            raise ValueError(f'Role must be one of: {", ".join(allowed)}')
+        return v
 
 class ApplicationResponse(BaseModel):
     id: int
@@ -118,11 +136,24 @@ class ApplicationResponse(BaseModel):
         from_attributes = True
 
 class InterviewSubmit(BaseModel):
-    interview_id: int
+    interview_id: int = Field(gt=0)
     answers_dict: dict
 
+    @validator('answers_dict')
+    def answers_not_empty(cls, v):
+        if not v:
+            raise ValueError('Answers cannot be empty')
+        return v
+
 class ChatbotRequest(BaseModel):
-    message: str
+    # Strip leading/trailing whitespace; enforce non-empty and max length to prevent abuse
+    message: str = Field(min_length=1, max_length=2000)
+
+    @validator('message')
+    def message_not_blank(cls, v):
+        if not v.strip():
+            raise ValueError('Message cannot be empty or whitespace only')
+        return v.strip()
 
 class NotificationResponse(BaseModel):
     id: int
@@ -135,21 +166,69 @@ class NotificationResponse(BaseModel):
 
 class OnboardEmployeeRequest(BaseModel):
     user_id: int
-    department: str
-    position: str
+    department: str = Field(min_length=2)
+    position: str = Field(min_length=2)
     hire_date: datetime
-    salary: float
+    salary: float = Field(gt=0)
+
+# Allowed leave types for validation
+_LEAVE_TYPES = ['annual', 'sick', 'casual', 'maternity', 'emergency']
+
+class LeaveRequestCreate(BaseModel):
+    leave_type: str = Field(min_length=2, max_length=50)
+    start_date: datetime
+    end_date: datetime
+    reason: Optional[str] = Field(None, max_length=500)
+
+    @validator('leave_type')
+    def valid_leave_type(cls, v):
+        if v.lower() not in _LEAVE_TYPES:
+            raise ValueError(f'Leave type must be one of: {", ".join(_LEAVE_TYPES)}')
+        return v.lower()
+
+    @validator('end_date')
+    def end_after_start(cls, v, values):
+        if 'start_date' in values and v < values['start_date']:
+            raise ValueError('End date must be on or after start date')
+        return v
+
+    @validator('start_date')
+    def start_not_in_past(cls, v):
+        # Allow today but not past dates (compare date only)
+        today = datetime.now().date()
+        if v.date() < today:
+            raise ValueError('Leave start date cannot be in the past')
+        return v
 
 class InterviewCreate(BaseModel):
-    candidate_id: int
+    candidate_id: int = Field(gt=0)
     scheduled_at: datetime
     job_id: Optional[int] = None
     interviewer_id: Optional[int] = 1
     status: Optional[str] = "scheduled"
     interview_type: Optional[str] = "virtual"
-    duration_minutes: Optional[int] = 45
+    duration_minutes: Optional[int] = Field(45, ge=15, le=480)  # 15 min to 8 hours
     location: Optional[str] = "Video Call"
-    notes: Optional[str] = ""
+    notes: Optional[str] = Field("", max_length=1000)
+
+    @validator('scheduled_at')
+    def scheduled_not_in_past(cls, v):
+        # Allow any time today or in the future
+        today = datetime.now().date()
+        # Make v timezone-naive for comparison if it carries tz info
+        v_naive = v.replace(tzinfo=None) if v.tzinfo else v
+        if v_naive.date() < today:
+            raise ValueError('Interview cannot be scheduled in the past')
+        return v
+
+    @validator('interview_type')
+    def valid_interview_type(cls, v):
+        if v is None:
+            return v
+        allowed = ['virtual', 'in-person', 'phone']
+        if v.lower() not in allowed:
+            raise ValueError(f'Interview type must be one of: {", ".join(allowed)}')
+        return v.lower()
 
     class Config:
         extra = "allow"
@@ -166,6 +245,9 @@ class InterviewResponse(BaseModel):
     location: str
     notes: Optional[str]
     questions_json: Optional[str] = None
+    answers_json: Optional[str] = None
+    ai_feedback: Optional[str] = None
+    score: Optional[float] = 0.0
     candidate: Optional[CandidateResponse] = None
     job: Optional[JobResponse] = None
     

@@ -41,6 +41,9 @@ export default function AdminJobs() {
       toast.success('Job posting has been published and is now visible to candidates.')
       setIsModalOpen(false)
       resetForm()
+    },
+    onError: (err) => {
+      toast.error(err?.response?.data?.detail || 'Failed to create job posting. Please check all fields.')
     }
   })
 
@@ -51,6 +54,9 @@ export default function AdminJobs() {
       toast.success('Job posting has been updated with your changes.')
       setIsModalOpen(false)
       resetForm()
+    },
+    onError: (err) => {
+      toast.error(err?.response?.data?.detail || 'Failed to update job posting. Please check all fields.')
     }
   })
 
@@ -264,8 +270,21 @@ export default function AdminJobs() {
                   Cancel
                 </button>
                 <button 
-                  onClick={() => editingJob ? updateMutation.mutate({ id: editingJob.id, data: formData }) : createMutation.mutate(formData)}
-                  className="px-8 py-2 bg-blue-600 text-white rounded-xl font-bold hover:bg-blue-500 transition-all shadow-lg shadow-blue-600/20"
+                  onClick={() => {
+                    if (!formData.title?.trim() || !formData.department?.trim() || !formData.location?.trim() || !formData.salary_range?.trim() || !formData.description?.trim() || !formData.requirements?.trim()) {
+                      toast.error('Please fill in all required fields.')
+                      return
+                    }
+                    if (formData.title.trim().length < 3) { toast.error('Job title must be at least 3 characters.'); return }
+                    if (formData.department.trim().length < 2) { toast.error('Department must be at least 2 characters.'); return }
+                    if (formData.location.trim().length < 2) { toast.error('Location must be at least 2 characters.'); return }
+                    if (formData.description.trim().length < 5) { toast.error('Description must be at least 5 characters.'); return }
+                    if (formData.requirements.trim().length < 5) { toast.error('Requirements must be at least 5 characters.'); return }
+                    if (!/\d/.test(formData.salary_range)) { toast.error('Salary range must include a number (e.g. $80k–$120k).'); return }
+                    editingJob ? updateMutation.mutate({ id: editingJob.id, data: formData }) : createMutation.mutate(formData)
+                  }}
+                  disabled={createMutation.isLoading || updateMutation.isLoading}
+                  className="px-8 py-2 bg-blue-600 text-white rounded-xl font-bold hover:bg-blue-500 transition-all shadow-lg shadow-blue-600/20 disabled:opacity-60 disabled:cursor-not-allowed"
                 >
                   {editingJob ? 'Save Changes' : 'Publish Job'}
                 </button>

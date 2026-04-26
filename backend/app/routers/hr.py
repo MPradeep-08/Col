@@ -58,6 +58,11 @@ async def quick_onboard_candidate(
     if not user:
         raise HTTPException(status_code=404, detail="User account not found")
 
+    # Prevent duplicate employee record for the same user
+    existing_emp = await db.execute(select(Employee).where(Employee.user_id == user.id))
+    if existing_emp.scalar_one_or_none():
+        raise HTTPException(status_code=400, detail="This candidate is already onboarded as an employee")
+
     # Update role
     user.role = "employee"
     
@@ -96,12 +101,31 @@ async def list_candidates_hr(
     current_user: User = Depends(require_role(["hr", "admin"])),
     db: AsyncSession = Depends(get_db)
 ):
-    """Lists all candidates with optional status filtering."""
+    """Lists all candidates, dynamically computing ai_score as the maximum interview score."""
+    from app.models import Interview
     stmt = select(Candidate)
-    if status_filter:
+    if status_filter and status_filter != 'all':
         stmt = stmt.where(Candidate.status == status_filter)
     result = await db.execute(stmt)
-    return result.scalars().all()
+    candidates = result.scalars().all()
+    
+    out = []
+    for c in candidates:
+        # Fetch highest interview score
+        int_stmt = select(func.max(Interview.score)).where(Interview.candidate_id == c.id)
+        int_res = await db.execute(int_stmt)
+        max_int_score = int_res.scalar() or 0.0
+        
+        out.append({
+            "id": c.id,
+            "full_name": c.full_name,
+            "email": c.email,
+            "domain": c.domain,
+            "status": c.status,
+            "ai_score": round(max_int_score), # Using interview score
+            "resume_path": c.resume_path
+        })
+    return out
 
 @router.put("/candidates/{id}/status")
 async def update_candidate_status_hr(
@@ -114,7 +138,17 @@ async def update_candidate_status_hr(
     candidate = await db.get(Candidate, id)
     if not candidate:
         raise HTTPException(status_code=404, detail="Candidate not found")
-    candidate.status = payload.get("status", candidate.status)
+
+    new_status = payload.get("status", candidate.status)
+    # Validate against allowed candidate statuses
+    allowed_statuses = ['pending', 'reviewed', 'interviewed', 'accepted', 'rejected', 'hired']
+    if new_status not in allowed_statuses:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Invalid status. Must be one of: {', '.join(allowed_statuses)}"
+        )
+
+    candidate.status = new_status
     await db.commit()
     return {"message": "Status updated"}
 
@@ -155,23 +189,58 @@ async def get_hiring_report(
     current_user: User = Depends(require_role(["hr", "admin"])),
     db: AsyncSession = Depends(get_db)
 ):
-    """Returns hiring trends and funnel stats."""
+    """Returns hiring trends, funnel stats, and efficiency KPIs."""
+    from app.models import Interview
     last_30 = datetime.utcnow() - timedelta(days=30)
+    
+    # Funnel
     stmt = select(Application.status, func.count(Application.id)).group_by(Application.status)
     res = await db.execute(stmt)
     funnel = {row[0]: row[1] for row in res.all()}
+    
+    # Hired
     stmt_hires = select(func.count(Employee.id)).where(Employee.hire_date >= last_30)
     hires_res = await db.execute(stmt_hires)
     hired_count = hires_res.scalar() or 0
-    # Get department breakdown for candidates
+
+    # Efficiency KPIs
+    # 1. Quality of Hire (Avg interview score)
+    quality_stmt = select(func.avg(Interview.score)).where(Interview.score > 0)
+    quality_res = await db.execute(quality_stmt)
+    quality_score = round(float(quality_res.scalar() or 0))
+    
+    # 2. Time to Hire (Avg days between candidate creation and employee hire date)
+    tth_stmt = select(func.avg(func.extract('epoch', Employee.hire_date) - func.extract('epoch', Candidate.created_at))).join(Candidate, Employee.candidate_id == Candidate.id)
+    tth_res = await db.execute(tth_stmt)
+    tth_seconds = tth_res.scalar() or 0
+    time_to_hire_days = round(tth_seconds / 86400) if tth_seconds > 0 else 0
+    
+    # 3. Application Growth (Current 30 days vs previous 30 days)
+    prev_60 = last_30 - timedelta(days=30)
+    cur_apps = (await db.execute(select(func.count(Application.id)).where(Application.applied_at >= last_30))).scalar() or 0
+    prev_apps = (await db.execute(select(func.count(Application.id)).where(Application.applied_at >= prev_60).where(Application.applied_at < last_30))).scalar() or 0
+    
+    growth = 0
+    if prev_apps > 0:
+        growth = round(((cur_apps - prev_apps) / prev_apps) * 100)
+    elif cur_apps > 0:
+        growth = 100
+
+    # Department breakdown
     dept_stmt = select(Candidate.domain, func.count(Candidate.id)).group_by(Candidate.domain)
     dept_res = await db.execute(dept_stmt)
     dept_breakdown = [{"name": row[0] or "General", "count": row[1]} for row in dept_res.all()]
 
     return {
-        "funnel": funnel,
+        "funnel": {
+            "applied": funnel.get('applied', 0),
+            "interviewed": funnel.get('interviewed', 0),
+            "offered": funnel.get('offered', 0),
+        },
         "hired_last_30_days": hired_count,
-        "total_candidates": (await db.execute(select(func.count(Candidate.id)))).scalar() or 0,
+        "time_to_hire": time_to_hire_days,
+        "quality_score": quality_score,
+        "growth": growth,
         "department_breakdown": dept_breakdown
     }
 

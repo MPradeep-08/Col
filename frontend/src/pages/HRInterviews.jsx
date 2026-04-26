@@ -14,6 +14,7 @@ export default function HRInterviews() {
   const queryClient = useQueryClient()
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [selectedInterview, setSelectedInterview] = useState(null)
+  const [scheduleError, setScheduleError] = useState('')
 
   const [formData, setFormData] = useState({
     candidate_id: '',
@@ -50,11 +51,45 @@ export default function HRInterviews() {
       queryClient.invalidateQueries(['hr-interviews'])
       toast.success('Interview scheduled successfully. The candidate has been notified in the app.')
       setIsModalOpen(false)
+      setScheduleError('')
     },
-    onError: (err) => {
-      toast.error(err?.message || 'Failed to schedule interview. Please check all fields.')
+        onError: (err) => {
+      let msg = 'Failed to schedule interview. Please check all fields.';
+      const detail = err?.response?.data?.detail;
+      if (typeof detail === 'string') {
+        msg = detail;
+      } else if (Array.isArray(detail)) {
+        msg = detail.map(d => d.msg).join(', ');
+      } else if (err?.message) {
+        msg = err.message;
+      }
+      setScheduleError(msg);
+      toast.error(msg);
     }
   })
+
+  // Client-side validation before submitting schedule form
+  const validateAndSchedule = () => {
+    setScheduleError('')
+    if (!formData.candidate_id) {
+      setScheduleError('Please select a candidate.')
+      return
+    }
+    if (!formData.scheduled_at) {
+      setScheduleError('Please select a date for the interview.')
+      return
+    }
+    const selectedDate = new Date(formData.scheduled_at)
+    selectedDate.setHours(0, 0, 0, 0)
+    const today = new Date()
+    today.setHours(0, 0, 0, 0)
+    
+    if (selectedDate < today) {
+      setScheduleError('Interview cannot be scheduled in the past.')
+      return
+    }
+    scheduleMutation.mutate(formData)
+  }
 
   return (
     <Layout>
@@ -155,9 +190,28 @@ export default function HRInterviews() {
                   })()}
                 </div>
 
-                <button className="w-full mt-8 py-3 bg-blue-600 text-white rounded-xl font-bold hover:bg-blue-500 transition-all shadow-lg shadow-blue-600/20">
-                  Start Interview
-                </button>
+                {selectedInterview.status === 'completed' ? (
+                  <div className="mt-8 space-y-4">
+                    <div className="bg-emerald-50 text-emerald-800 p-4 rounded-xl border border-emerald-100">
+                      <div className="flex justify-between items-center mb-2">
+                        <span className="text-xs font-bold uppercase tracking-widest">AI Score</span>
+                        <span className="text-2xl font-black">{selectedInterview.score}%</span>
+                      </div>
+                      <div className="w-full bg-emerald-200/50 rounded-full h-2 overflow-hidden">
+                        <div className="bg-emerald-600 h-full rounded-full" style={{ width: `${selectedInterview.score}%` }}></div>
+                      </div>
+                    </div>
+                    {selectedInterview.ai_feedback && (
+                      <div className="p-4 bg-slate-50 rounded-xl border border-slate-100 text-sm text-slate-600 italic">
+                        "{selectedInterview.ai_feedback}"
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <button className="w-full mt-8 py-3 bg-blue-600 text-white rounded-xl font-bold hover:bg-blue-500 transition-all shadow-lg shadow-blue-600/20">
+                    Start Interview
+                  </button>
+                )}
               </div>
             ) : (
               <div className="bg-slate-50 border-2 border-dashed border-slate-200 rounded-3xl p-12 text-center text-slate-400">
@@ -176,11 +230,11 @@ export default function HRInterviews() {
                 <h2 className="text-2xl font-bold text-slate-900">Schedule Interview</h2>
                 <div className="space-y-4">
                   <div className="space-y-1">
-                    <label className="text-xs font-bold text-slate-500 uppercase">Candidate</label>
-                    <select 
+                    <label className="text-xs font-bold text-slate-500 uppercase">Candidate <span className="text-red-500">*</span></label>
+                    <select
                       className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl"
                       value={formData.candidate_id}
-                      onChange={e => setFormData({...formData, candidate_id: e.target.value})}
+                      onChange={e => { setFormData({...formData, candidate_id: e.target.value}); setScheduleError('') }}
                     >
                       <option value="">Select Candidate</option>
                       {candidates?.map(c => <option key={c.id} value={c.id}>{c.full_name}</option>)}
@@ -188,31 +242,46 @@ export default function HRInterviews() {
                   </div>
                   <div className="space-y-1">
                     <label className="text-xs font-bold text-slate-500 uppercase">Position</label>
-                    <select 
+                    <select
                       className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl"
                       value={formData.job_id}
                       onChange={e => setFormData({...formData, job_id: e.target.value})}
                     >
-                      <option value="">Select Job</option>
+                      <option value="">Select Job (optional)</option>
                       {jobs?.map(j => <option key={j.id} value={j.id}>{j.title}</option>)}
                     </select>
                   </div>
                   <div className="space-y-1">
-                    <label className="text-xs font-bold text-slate-500 uppercase">Date</label>
-                    <input 
+                    <label className="text-xs font-bold text-slate-500 uppercase">Date <span className="text-red-500">*</span></label>
+                    <input
                       type="date"
                       className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl"
+                      min={new Date().toISOString().split('T')[0]}
                       value={formData.scheduled_at ? formData.scheduled_at.split('T')[0] : ''}
                       onChange={e => {
                         const date = e.target.value;
                         setFormData({...formData, scheduled_at: date ? `${date}T10:00:00` : ''})
+                        setScheduleError('')
                       }}
                     />
                   </div>
                 </div>
+                {/* Inline validation error */}
+                {scheduleError && (
+                  <div className="flex items-center gap-2 p-3 bg-red-50 border border-red-100 rounded-xl text-sm font-medium text-red-600">
+                    <AlertCircle size={16} />
+                    {scheduleError}
+                  </div>
+                )}
                 <div className="flex gap-4 pt-4">
-                  <button onClick={() => setIsModalOpen(false)} className="flex-1 py-2 font-bold text-slate-500 hover:bg-slate-50 rounded-xl transition-all">Cancel</button>
-                  <button onClick={() => scheduleMutation.mutate(formData)} className="flex-1 py-2 bg-blue-600 text-white font-bold rounded-xl hover:bg-blue-500 transition-all">Schedule</button>
+                  <button onClick={() => { setIsModalOpen(false); setScheduleError('') }} className="flex-1 py-2 font-bold text-slate-500 hover:bg-slate-50 rounded-xl transition-all">Cancel</button>
+                  <button
+                    onClick={validateAndSchedule}
+                    disabled={scheduleMutation.isLoading}
+                    className="flex-1 py-2 bg-blue-600 text-white font-bold rounded-xl hover:bg-blue-500 transition-all disabled:opacity-60 disabled:cursor-not-allowed"
+                  >
+                    {scheduleMutation.isLoading ? 'Scheduling…' : 'Schedule'}
+                  </button>
                 </div>
              </div>
            </div>

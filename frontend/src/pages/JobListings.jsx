@@ -151,7 +151,6 @@ export default function JobListings() {
             [1, 2, 3].map(i => <div key={i} className="h-32 bg-slate-100 animate-pulse rounded-3xl" />)
           ) : filteredJobs?.map((job) => {
             const isExpanded = expandedId === job.id
-            const mockScore = Math.floor(75 + (job.id % 25)) // In real app, AI score from backend
             
             return (
               <div key={job.id} className={`bg-white rounded-3xl border transition-all duration-300 overflow-hidden ${
@@ -164,7 +163,7 @@ export default function JobListings() {
                   <div className="flex-1 space-y-3">
                     <div className="flex items-center gap-3">
                       <h3 className="text-xl font-bold text-slate-900 group-hover:text-blue-600 transition-colors uppercase font-outfit tracking-wide">{job.title}</h3>
-                      <MatchBadge score={mockScore} />
+                      {job.match_score != null && <MatchBadge score={job.match_score} />}
                     </div>
                     <div className="flex flex-wrap items-center gap-4 text-xs font-bold text-slate-400 uppercase tracking-widest">
                       <span className="flex items-center gap-1.5 bg-slate-50 px-2 py-1 rounded-md"><MapPin size={14} className="text-blue-400" /> {job.location}</span>

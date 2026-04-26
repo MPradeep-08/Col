@@ -24,6 +24,8 @@ export default function LeaveRequest() {
     queryFn: async () => api.get('/employee/leave')
   })
 
+  const [formError, setFormError] = useState('')
+
   // Mutations
   const submitMutation = useMutation({
     mutationFn: async (data) => api.post('/employee/leave/request', data),
@@ -31,11 +33,44 @@ export default function LeaveRequest() {
       queryClient.invalidateQueries(['leave-history'])
       toast.success('Leave request submitted!')
       setFormData({ leave_type: 'annual', start_date: '', end_date: '', reason: '' })
+      setFormError('')
     },
     onError: (err) => {
-      toast.error(err.response?.data?.detail || 'Submission failed')
+      const msg = err.response?.data?.detail || 'Submission failed. Please check your inputs.'
+      setFormError(msg)
+      toast.error(msg)
     }
   })
+
+  // Client-side validation before hitting the API
+  const validateAndSubmit = () => {
+    setFormError('')
+    if (!formData.leave_type) {
+      setFormError('Please select a leave type.')
+      return
+    }
+    if (!formData.start_date) {
+      setFormError('Please select a start date.')
+      return
+    }
+    if (!formData.end_date) {
+      setFormError('Please select an end date.')
+      return
+    }
+    const today = new Date()
+    today.setHours(0, 0, 0, 0)
+    const start = new Date(formData.start_date)
+    const end = new Date(formData.end_date)
+    if (start < today) {
+      setFormError('Start date cannot be in the past.')
+      return
+    }
+    if (end < start) {
+      setFormError('End date must be on or after the start date.')
+      return
+    }
+    submitMutation.mutate(formData)
+  }
 
   const daysRequested = (formData.start_date && formData.end_date) 
     ? differenceInBusinessDays(new Date(formData.end_date), new Date(formData.start_date)) + 1 
@@ -133,10 +168,18 @@ export default function LeaveRequest() {
                 />
               </div>
 
+              {/* Inline validation error */}
+              {formError && (
+                <div className="flex items-center gap-2 p-3 bg-red-50 border border-red-100 rounded-xl text-sm font-medium text-red-600">
+                  <AlertCircle size={16} />
+                  {formError}
+                </div>
+              )}
+
               <button 
-                onClick={() => submitMutation.mutate(formData)}
+                onClick={validateAndSubmit}
                 disabled={submitMutation.isLoading || daysRequested <= 0}
-                className="w-full py-4 bg-blue-600 text-white rounded-2xl font-bold hover:bg-blue-500 transition-all shadow-lg shadow-blue-600/20 flex items-center justify-center gap-2"
+                className="w-full py-4 bg-blue-600 text-white rounded-2xl font-bold hover:bg-blue-500 transition-all shadow-lg shadow-blue-600/20 flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
               >
                 <Send size={18} />
                 Submit Request

@@ -16,10 +16,10 @@ export default function HRReports() {
   })
 
   const funnelData = [
-    { name: 'Applied', value: report?.funnel?.applied || 120 },
-    { name: 'Interviewed', value: report?.funnel?.interviewed || 45 },
-    { name: 'Offered', value: report?.funnel?.offered || 12 },
-    { name: 'Hired', value: report?.hired_last_30_days || 8 },
+    { name: 'Applied', value: report?.funnel?.applied || 0 },
+    { name: 'Interviewed', value: report?.funnel?.interviewed || 0 },
+    { name: 'Offered', value: report?.funnel?.offered || 0 },
+    { name: 'Hired', value: report?.hired_last_30_days || 0 },
   ];
 
   return (
@@ -30,10 +30,6 @@ export default function HRReports() {
             <h1 className="text-2xl font-bold text-slate-900">Recruitment Analytics</h1>
             <p className="text-slate-500">Comprehensive report on hiring efficiency and pipeline performance.</p>
           </div>
-          <button className="flex items-center gap-2 px-4 py-2 bg-white border border-slate-200 rounded-xl font-bold text-slate-600 hover:bg-slate-50 transition-all shadow-sm">
-            <Filter size={18} />
-            Filter Data
-          </button>
         </header>
 
         {/* Funnel Visualization */}
@@ -91,7 +87,7 @@ export default function HRReports() {
             <h3 className="text-lg font-bold text-slate-900 mb-6">Hiring by Department</h3>
             <div className="h-64">
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={report?.department_breakdown || [{name: 'Eng', count: 12}]}>
+                <BarChart data={report?.department_breakdown || []}>
                   <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
                   <XAxis dataKey="name" axisLine={false} tickLine={false} />
                   <YAxis axisLine={false} tickLine={false} />
@@ -107,9 +103,9 @@ export default function HRReports() {
             <h3 className="text-lg font-bold text-slate-900 mb-6">Efficiency KPIs</h3>
             <div className="space-y-6">
               {[
-                { label: 'Time to Hire', value: '18 Days', icon: <Calendar size={18} />, color: 'bg-emerald-50 text-emerald-600' },
-                { label: 'Quality of Hire', value: '84%', icon: <Award size={18} />, color: 'bg-blue-50 text-blue-600' },
-                { label: 'Application Growth', value: '+12%', icon: <Users size={18} />, color: 'bg-purple-50 text-purple-600' },
+                { label: 'Time to Hire', value: report?.time_to_hire ? `${report.time_to_hire} Days` : 'N/A', icon: <Calendar size={18} />, color: 'bg-emerald-50 text-emerald-600' },
+                { label: 'Quality of Hire', value: report?.quality_score ? `${report.quality_score}%` : 'N/A', icon: <Award size={18} />, color: 'bg-blue-50 text-blue-600' },
+                { label: 'Application Growth', value: report?.growth ? `${report.growth}%` : 'N/A', icon: <Users size={18} />, color: 'bg-purple-50 text-purple-600' },
               ].map(kpi => (
                 <div key={kpi.label} className="flex items-center justify-between p-4 bg-slate-50 rounded-2xl border border-slate-100">
                   <div className="flex items-center gap-3">
